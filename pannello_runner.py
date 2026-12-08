@@ -27,7 +27,7 @@ EMAIL_IMAP_SERVER = "https://gmail.com"
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
-SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP", "https://myshopify.com").replace("https://", "").strip("/")
+SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP", "https://miacaramiss.myshopify.com").replace("https://", "").strip("/")
 BASE_SHOPIFY = f"https://{SHOPIFY_SHOP}"
 BASE_SPEDISCI = "https://spedisci.online"
 
