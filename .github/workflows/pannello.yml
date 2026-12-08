@@ -31,4 +31,4 @@ jobs:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
 
-        run: py pannello_runner.python "${{ github.event.inputs.comando || 'aggiorna' }}"
+        run: python pannello_runner.py "${{ github.event.inputs.comando || 'aggiorna' }}"
