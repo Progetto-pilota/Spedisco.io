@@ -30,6 +30,4 @@ jobs:
           PRINTER_LDV: ${{ secrets.PRINTER_LDV }}
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
-
-             run: '& "C:\Python312\python.exe" pannello_runner.py "${{ github.event.inputs.comando || ''aggiorna'' }}"'
-
+        run: C:\Python312\python.exe pannello_runner.py "${{ github.event.inputs.comando || 'aggiorna' }}"
