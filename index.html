@@ -77,7 +77,6 @@
 
 <script>
 let ordiniCache = [];
-const API_DISPATCH = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9Qcm9nZXR0by1waWxvdGEvc3BlZGlzY2kvYWN0aW9ucy93b3JrZmxvd3MvcGFubmVsbG8ueW1sL2Rpc3BhdGNoZXM=");
 
 document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
@@ -100,7 +99,7 @@ function mostra(testo, tipo) {
 }
 
 function avviaSingolo() {
-  const num = document.getElementById("ordine").value.trim();
+  const num = document.getElementById("ordine").value.trim().replace("#", "");
   if (!num) return mostra("Inserisci un numero d'ordine!", "err");
   avvia(num);
 }
@@ -109,7 +108,6 @@ async function caricaElenco() {
   const box = document.getElementById("listaOrdini");
   try {
     const res = await fetch("stato_ordini.json?t=" + Date.now());
-
     if (!res.ok) {
       box.innerHTML = "<p style='color:#777'>Premi <b>Aggiorna Elenco</b> per sincronizzare gli ordini.</p>";
       return;
@@ -123,7 +121,7 @@ async function caricaElenco() {
     let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
     for (const o of ordiniCache) {
       const pronto = o.ldv_creata || o.evaso;
-      const srcBadge = o.canale === "TikTok"
+      const srcBadge = (o.canale || "").toLowerCase() === "tiktok"
         ? `<span class="src-tt">TikTok</span>`
         : `<span class="src-shop">Shopify</span>`;
       const trkHtml = o.tracking
@@ -132,11 +130,12 @@ async function caricaElenco() {
       const badge = pronto
         ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${trkHtml}`
         : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
+      const btnLabel = pronto ? "🖨️ Ristampa" : "⚡ Evadi";
       html += `<tr>
         <td><b style="font-size:17px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:14px;">${o.data || ""}</span></td>
         <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:15px;">${o.totale || ""}</span></td>
         <td>${badge}</td>
-        <td><button class="btn-row" onclick="avvia('${o.id}')">🖨️ Ristampa</button></td>
+        <td><button class="btn-row" onclick="avvia('${o.id}')">${btnLabel}</button></td>
       </tr>`;
     }
     html += "</table>";
@@ -148,6 +147,7 @@ async function caricaElenco() {
 
 async function avvia(comando) {
   const token = localStorage.getItem("gh_token");
+  const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
   if (!token) {
     document.getElementById("cfgBox").open = true;
     return mostra("Inserisci prima il GitHub Token qui sotto.", "err");
@@ -161,12 +161,14 @@ async function avvia(comando) {
     }
   }
 
+  const apiUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
   mostra("⏳ Invio comando al runner in corso...", "ok");
+
   try {
-    const res = await fetch(API_DISPATCH, {
+    const res = await fetch(apiUrl, {
       method: "POST",
       headers: {
-        "Authorization": "Bearer " + token,
+        "Authorization": `Bearer ${token}`,
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json"
       },
@@ -177,21 +179,19 @@ async function avvia(comando) {
     });
 
     if (res.status === 204) {
-      mostra("🔄 Sincronizzazione avviata! Attendi 30 secondi...", "ok");
-      setTimeout(caricaElenco, 30000);
-      setTimeout(caricaElenco, 60000);
+      mostra("✅ Comando inviato al runner! Attendi 15-20 secondi per l'aggiornamento...", "ok");
+      setTimeout(caricaElenco, 18000);
+      setTimeout(caricaElenco, 35000);
     } else {
-      const errTxt = await res.text();
-      mostra("❌ Errore GitHub (" + res.status + "): " + errTxt, "err");
+      const errData = await res.json().catch(() => ({}));
+      mostra(`❌ Errore GitHub (${res.status}): ${errData.message || "Controlla Token e nome Repository"}`, "err");
     }
   } catch (e) {
-    mostra("❌ Errore di rete: " + e.message, "err");
+    mostra("❌ Errore di rete durante l'invio del comando.", "err");
   }
 }
 
 caricaElenco();
-setInterval(caricaElenco, 30000);
 </script>
 </body>
 </html>
-
