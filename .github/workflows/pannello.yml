@@ -31,4 +31,5 @@ jobs:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
 
-        run: python pannello_runner.py "${{ github.event.inputs.comando || 'aggiorna' }}"
+          run: '& "C:\Users\Utente\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe" pannello_runner.py "${{ github.event.inputs.comando || ''aggiorna'' }}"'
+
