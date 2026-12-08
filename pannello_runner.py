@@ -26,7 +26,7 @@ EMAIL_IMAP_SERVER = "https://gmail.com"
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
-BASE_SHOPIFY = "https://myshopify.com"
+BASE_SHOPIFY = "https://miacaramiss.myshopify.com"
 BASE_SPEDISCI = "https://spedisci.online"
 
 REPO_NAME = os.environ.get("GITHUB_REPOSITORY", "Progetto-pilota/Spedisco.io")
