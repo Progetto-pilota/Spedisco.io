@@ -27,11 +27,10 @@ EMAIL_IMAP_SERVER = "https://gmail.com"
 PRINTER_DDT = os.environ.get("PRINTER_DDT") or "Samsung M2020 Series (USB002)"
 PRINTER_LDV = os.environ.get("PRINTER_LDV") or "Xprinter XP-420B"
 
-SHOPIFY_SHOP = os.environ.get("SHOPIFY_SHOP", "https://miacaramiss.myshopify.com").replace("https://", "").strip("/")
-BASE_SHOPIFY = f"https://{SHOPIFY_SHOP}"
+BASE_SHOPIFY = "https://myshopify.com"
 BASE_SPEDISCI = "https://spedisci.online"
 
-REPO_NAME = os.environ.get("GITHUB_REPOSITORY", "Progetto-pilota/spedisci")
+REPO_NAME = os.environ.get("GITHUB_REPOSITORY", "Progetto-pilota/Spedisco.io")
 GITHUB_API_URL = f"https://github.com{REPO_NAME}/contents/stato_ordini.json"
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
@@ -74,6 +73,8 @@ def leggi_tracking_locale(cid):
         parti = open(path, encoding="utf-8").read().strip().split("|")
         return parti[0], (parti[1] if len(parti) > 1 else "")
     return "", ""
+
+
 # --- API SHOPIFY ---
 def get_shopify_token():
     r = requests.post(
@@ -417,6 +418,8 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                                 f.write(resp.body())
                             return True
     return False
+
+
 # --- FLUSSO PRINCIPALE DI ELABORAZIONE ---
 def elabora_spedizioni(orders_shopify, target_singolo=None):
     nuovi_shop = [o for o in orders_shopify if o.get("fulfillment_status") != "fulfilled" and not o.get("cancelled_at")]
@@ -459,247 +462,72 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                             conf = page.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
                             if conf.count() > 0:
                                 conf.click()
-                            page.wait_for_timeout(7000)
-
-                    page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-                    page.wait_for_timeout(3000)
-                    for o in da_fare_shop:
-                        cid = o.get("name", "").replace("#", "").strip()
-                        cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
-                        scarica_ldv_da_shippings(page, context, cid, cognome)
-
-            # 2. ELABORAZIONE ORDINI TIKTOK
-            if not target_singolo or isinstance(target_singolo, str):
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                page.wait_for_timeout(3000)
-
-                if assicura_login_spedisci(page):
-                    if "/tiktok" not in page.url:
-                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
-
-                    imposta_vista_tabella_spedisci(page, esegui_import=True)
-                    righe_tt = page.locator("table tbody tr")
-                    da_spedire_tt = []
-                    spuntati_tt = 0
-                    visti = set()
-
-                    for idx in range(righe_tt.count()):
-                        r_el = righe_tt.nth(idx)
-                        info = estrai_dati_riga_tiktok(r_el)
-                        if not info or info["id"] in visti:
-                            continue
-                        visti.add(info["id"])
-
-                        if isinstance(target_singolo, str) and info["id"] != target_singolo:
-                            continue
-
-                        if isinstance(target_singolo, str) and not info["da_spedire"]:
-                            mostra_popup(f"LDV già creata per TikTok #{info['id']}. Avvio solo ristampa!")
-                            da_spedire_tt.append(info)
-                        elif info["da_spedire"]:
-                            chk = r_el.locator('input[type="checkbox"]').first
-                            if chk.count() > 0 and chk.is_enabled():
-                                chk.check()
-                                spuntati_tt += 1
-                                da_spedire_tt.append(info)
-
-                    if spuntati_tt > 0:
-                        btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
-                        if btn_tt.count() > 0:
-                            btn_tt.click()
-                            page.wait_for_timeout(3000)
-                            conf_tt = page.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
-                            if conf_tt.count() > 0:
-                                conf_tt.click()
-                            page.wait_for_timeout(7000)
-
-                    if da_spedire_tt:
-                        page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
-                        for info in da_spedire_tt:
-                            cid = info["id"]
-                            cognome = info["cliente"].split()[-1] if info["cliente"] else ""
-                            ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                            if not os.path.exists(ldv_p):
-                                scarica_ldv_da_shippings(page, context, cid, cognome)
-                            stampa_pdf(ldv_p, PRINTER_LDV, is_ldv=True)
-                            stampa_ddt_tiktok_seller(page, context, cid)
-                            tiktok_elaborati.append(info)
-
-            context.close()
-
-    # 3. STAMPA E CHIUSURA SHOPIFY
-    da_finalizzare_shop = [target_singolo] if isinstance(target_singolo, dict) else nuovi_shop
-    for o in da_finalizzare_shop:
-        cid = o.get("name", "").replace("#", "").strip()
-        ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-        stampa_pdf(ldv_path, PRINTER_LDV, is_ldv=True)
-        crea_e_stampa_ddt_shopify(o, cid)
-        trk, corr = leggi_tracking_locale(cid)
-        evadi_ordine_shopify(o["id"], trk, corr)
-
-    return tiktok_elaborati
-# --- SINCRONIZZAZIONE DASHBOARD GITHUB ---
-def leggi_da_spedire_tiktok_seller(page):
-    da_spedire_tt = []
-    try:
-        page.goto("https://tiktok.com", wait_until="domcontentloaded", timeout=25000)
-        try:
-            page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
-            page.wait_for_timeout(1500)
-        except Exception:
-            page.wait_for_timeout(5000)
-
-        if "login" in page.url:
-            print("[TIKTOK SELLER] Sessione non loggata su https://tiktok.com")
-            return []
-
-        body_txt = page.locator("body").inner_text()
-        for m in re.finditer(r"\b(57\d{12,20})\b", body_txt):
-            cid = m.group(1)
-            if any(o["id"] == cid for o in da_spedire_tt):
-                continue
-
-            blocco = body_txt[m.end():m.end() + 300]
-            linee = [l.strip() for l in blocco.split("\n") if l.strip()]
-            cliente = linee[1] if len(linee) > 1 else ""
-
-            m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", blocco)
-            totale = m_tot.group(1) if m_tot else ""
-
-            metodo = "Piattaforma" if "tramite piattaforma" in blocco.lower() else "Venditore"
-            da_spedire_tt.append({
-                "id": cid,
-                "canale": "TikTok",
-                "cliente": f"{cliente} ({metodo})" if cliente else f"Cliente TikTok ({metodo})",
-                "data": "Da spedire",
-                "totale": totale,
-                "evaso": False,
-                "ldv_creata": False,
-                "da_spedire": True,
-                "tracking": "",
-                "corriere": "",
-            })
-        print(f"[TIKTOK SELLER] Trovati {len(da_spedire_tt)} ordini in 'In attesa di spedizione'")
-    except Exception as e:
-        print(f"[TIKTOK SELLER] Errore lettura Da spedire: {e}")
-    return da_spedire_tt
-
-
-def sincronizza_dashboard_web(orders_shopify):
-    if not GITHUB_TOKEN:
-        return
-
-    lista_tt = []
-    visti_tt = set()
-
-    if os.path.exists(PROFILE_DIR):
-        try:
-            with sync_playwright() as p:
-                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
-                page = context.pages[0] if context.pages else context.new_page()
-
-                # 1. Legge gli ordini TikTok importati su Spedisci.online
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                page.wait_for_timeout(3000)
-
-                if assicura_login_spedisci(page):
-                    if "/tiktok" not in page.url:
-                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
-                    imposta_vista_tabella_spedisci(page, esegui_import=True)
-                    righe_tt = page.locator("table tbody tr")
-                    for idx in range(righe_tt.count()):
-                        info = estrai_dati_riga_tiktok(righe_tt.nth(idx))
-                        if info and info["id"] not in visti_tt:
-                            visti_tt.add(info["id"])
-                            lista_tt.append(info)
-
-                # 2. Integra eventuali ordini nuovi direttamente da TikTok Seller Center
-                for ord_seller in leggi_da_spedire_tiktok_seller(page):
-                    if ord_seller["id"] not in visti_tt:
-                        visti_tt.add(ord_seller["id"])
-                        lista_tt.append(ord_seller)
-
-                context.close()
-        except Exception as e:
-            print(f"[SYNC TIKTOK] Errore sincronizzazione TikTok: {e}")
-
-    lista_shop = []
-    for o in orders_shopify:
-        if o.get("cancelled_at"):
-            continue
-        cid = o.get("name", "").replace("#", "").strip()
-        c = o.get("shipping_address") or o.get("billing_address") or {}
-        nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente Shopify"
-        trk, corr = leggi_tracking_locale(cid)
-        if not trk and o.get("fulfillments"):
-            f0 = o["fulfillments"][-1]
-            trk = f0.get("tracking_number") or ""
-            corr = f0.get("tracking_company") or corr
-        ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
-        lista_shop.append({
-            "id": cid,
-            "canale": "Shopify",
-            "cliente": nome,
-            "data": (o.get("created_at") or "")[:10],
-            "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
-            "ldv_creata": ldv_ok or bool(trk),
-            "evaso": o.get("fulfillment_status") == "fulfilled",
-            "tracking": trk,
-            "corriere": corr,
-        })
-
-    tutti_ordini = sorted(
-        lista_tt + lista_shop,
-        key=lambda x: 1 if (x.get("ldv_creata") or x.get("evaso")) else 0,
-    )
-
-    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
-    sha = None
-    g = requests.get(GITHUB_API_URL, headers=headers, timeout=15)
-    if g.status_code == 200:
-        sha = g.json().get("sha")
-
-    content_b64 = base64.b64encode(
-        json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
-    ).decode()
-    payload = {"message": "Aggiornamento elenco ordini Shopify + TikTok", "content": content_b64}
-    if sha:
-        payload["sha"] = sha
-
-    requests.put(GITHUB_API_URL, headers=headers, json=payload, timeout=15)
-    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} TikTok, {len(lista_shop)} Shopify).")
-
-
-if __name__ == "__main__":
-    arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
-    comando = arg_raw if arg_raw else "nuovi"
-    print(f"[AVVIO] Comando ricevuto: '{comando}'")
-    ordini_attuali = get_shopify_orders()
-
-    if comando == "aggiorna":
-        sincronizza_dashboard_web(ordini_attuali)
-    elif comando == "nuovi":
-        elabora_spedizioni(ordini_attuali, None)
-        sincronizza_dashboard_web(get_shopify_orders())
-    else:
-        cid_cercato = comando.replace("#", "").strip()
-        is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
-        if is_tiktok_id:
-            elabora_spedizioni(ordini_attuali, cid_cercato)
-        else:
-            target_shop = next(
-                (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
-                None,
-            )
-            if not target_shop:
-                r_sing = requests.get(
-                    f"{BASE_SHOPIFY}/admin/api/2025-01/orders.json?name=%23{cid_cercato}&status=any",
-                    headers={"X-Shopify-Access-Token": get_shopify_token()},
-                    timeout=15,
-                )
-                trovati = r_sing.json().get("orders", []) if r_sing.status_code == 200 else []
-                target_shop = trovati[0] if trovati else {"id": 0, "name": f"#{cid_cercato}"}
-            elabora_spedizioni(ordini_attuali, target_shop)
+page.wait_for_timeout(7000)
+page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+page.wait_for_timeout(3000)
+for o in da_fare_shop:
+cid = o.get("name", "").replace("#", "").strip()
+cognome = ((o.get("shipping_address") or {}).get("last_name") or "").strip()
+scarica_ldv_da_shippings(page, context, cid, cognome)
+# 2. ELABORAZIONE ORDINI TIKTOK
+if not target_singolo or isinstance(target_singolo, str):
+page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+page.wait_for_timeout(3000)
+if assicura_login_spedisci(page):
+if "/tiktok" not in page.url:
+page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+page.wait_for_timeout(3000)
+imposta_vista_tabella_spedisci(page, esegui_import=True)
+righe_tt = page.locator("table tbody tr")
+da_spedire_tt = []
+spuntati_tt = 0
+visti = set()
+for idx in range(righe_tt.count()):
+r_el = righe_tt.nth(idx)
+info = estrai_dati_riga_tiktok(r_el)
+if not info or info["id"] in visti:
+continue
+visti.add(info["id"])
+if isinstance(target_singolo, str) and info["id"] != target_singolo:
+continue
+if isinstance(target_singolo, str) and not info["da_spedire"]:
+mostra_popup(f"LDV già creata per TikTok #{info['id']}. Avvio solo ristampa!")
+da_spedire_tt.append(info)
+elif info["da_spedire"]:
+chk = r_el.locator('input[type="checkbox"]').first
+if chk.count() > 0 and chk.is_enabled():
+chk.check()
+spuntati_tt += 1
+da_spedire_tt.append(info)
+if spuntati_tt > 0:
+btn_tt = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
+if btn_tt.count() > 0:
+btn_tt.click()
+page.wait_for_timeout(3000)
+conf_tt = page.locator('button:has-text("Conferma"), button:has-text("Crea"), button:has-text("Sì"), button:has-text("Procedi")').first
+if conf_tt.count() > 0:
+conf_tt.click()
+page.wait_for_timeout(7000)
+if da_spedire_tt:
+page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+page.wait_for_timeout(3000)
+for info in da_spedire_tt:
+cid = info["id"]
+cognome = info["cliente"].split()[-1] if info["cliente"] else ""
+ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+if not os.path.exists(ldv_p):
+scarica_ldv_da_shippings(page, context, cid, cognome)
+stampa_pdf(ldv_p, PRINTER_LDV, is_ldv=True)
+stampa_ddt_tiktok_seller(page, context, cid)
+tiktok_elaborati.append(info)
+context.close()
+# 3. STAMPA E CHIUSURA SHOPIFY
+da_finalizzare_shop = [target_singolo] if isinstance(target_singolo, dict) else nuovi_shop
+for o in da_finalizzare_shop:
+cid = o.get("name", "").replace("#", "").strip()
+ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+stampa_pdf(ldv_path, PRINTER_LDV, is_ldv=True)
+crea_e_stampa_ddt_shopify(o, cid)
+trk, corr = leggi_tracking_locale(cid)
+evadi_ordine_shopify(o["id"], trk, corr)
+return tiktok_elaborati
