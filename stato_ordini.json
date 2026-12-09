@@ -8,6 +8,8 @@
       "totale": "19.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664317620",
       "corriere": "GLS Italy"
     },
@@ -19,6 +21,8 @@
       "totale": "19.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664317619",
       "corriere": "GLS Italy"
     },
@@ -30,6 +34,8 @@
       "totale": "26.90 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664308974",
       "corriere": "GLS Italy"
     },
@@ -41,6 +47,8 @@
       "totale": "40.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664308968",
       "corriere": "GLS Italy"
     },
@@ -52,6 +60,8 @@
       "totale": "115.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664292823",
       "corriere": "GLS"
     },
@@ -63,6 +73,8 @@
       "totale": "50.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664282340",
       "corriere": "GLS"
     },
@@ -74,6 +86,8 @@
       "totale": "89.25 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664216729",
       "corriere": "GLS"
     },
@@ -85,6 +99,8 @@
       "totale": "32.65 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664207935",
       "corriere": "GLS"
     },
@@ -96,6 +112,8 @@
       "totale": "50.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664206308",
       "corriere": "GLS"
     },
@@ -107,6 +125,8 @@
       "totale": "79.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664192898",
       "corriere": "GLS"
     },
@@ -118,6 +138,8 @@
       "totale": "52.95 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664192896",
       "corriere": "GLS"
     },
@@ -129,6 +151,8 @@
       "totale": "54.90 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664192895",
       "corriere": "GLS"
     },
@@ -140,6 +164,8 @@
       "totale": "27.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "GNEL01549147",
       "corriere": "INTERNO"
     },
@@ -151,6 +177,8 @@
       "totale": "93.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664041344",
       "corriere": "GLS Italy"
     },
@@ -162,6 +190,8 @@
       "totale": "57.62 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664007342",
       "corriere": "GLS"
     },
@@ -173,6 +203,8 @@
       "totale": "91.80 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK664007337",
       "corriere": "GLS"
     },
@@ -184,6 +216,8 @@
       "totale": "34.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK663987087",
       "corriere": "GLS Italy"
     },
@@ -195,6 +229,8 @@
       "totale": "54.74 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "CK663941603",
       "corriere": "GLS Italy"
     },
@@ -206,6 +242,8 @@
       "totale": "38.70 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "1UW1AOR757360",
       "corriere": "Poste Italiane"
     },
@@ -217,6 +255,8 @@
       "totale": "33.90 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "179078250741031",
       "corriere": "BRT"
     },
@@ -228,6 +268,8 @@
       "totale": "62.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "179123250739421",
       "corriere": "BRT"
     },
@@ -239,6 +281,8 @@
       "totale": "100.00 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "179008250734667",
       "corriere": "BRT"
     },
@@ -250,6 +294,8 @@
       "totale": "28.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "179116250715339",
       "corriere": "BRT"
     },
@@ -261,6 +307,8 @@
       "totale": "15.50 EUR",
       "ldv_creata": true,
       "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
       "tracking": "179143250712541",
       "corriere": "BRT"
     }
