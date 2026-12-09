@@ -157,7 +157,7 @@ async function avvia(comando) {
   }
 
   if (comando === "nuovi" && ordiniCache.length > 0) {
-    const daFare = ordiniCache.filter(o => !o.ldv_creata && !o.evaso);
+    const daFare = ordiniCache.filter(o => !o.ldv_creata && !o.evaso && !o.rimborsato && o.stato_pagamento !== "refunded");
     if (daFare.length === 0) {
       mostra("ℹ️ Ordini già evasi — tutte le LDV risultano già create! Usa Ristampa nell'elenco a sinistra.", "warn");
       return;
