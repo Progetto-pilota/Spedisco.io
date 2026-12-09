@@ -1,19 +1,6 @@
 {
   "orders": [
     {
-      "id": "1035",
-      "canale": "Shopify",
-      "cliente": "Daniela Cugurra",
-      "data": "2026-12-09",
-      "totale": "28.50 EUR",
-      "ldv_creata": false,
-      "evaso": false,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "",
-      "corriere": ""
-    },
-    {
       "id": "577008108115368453",
       "canale": "TikTok",
       "cliente": "577008108115368453",
@@ -775,6 +762,19 @@
       "corriere": ""
     },
     {
+      "id": "1035",
+      "canale": "Shopify",
+      "cliente": "Daniela Cugurra",
+      "data": "2026-12-09",
+      "totale": "28.50 EUR",
+      "ldv_creata": true,
+      "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1034",
       "canale": "Shopify",
       "cliente": "Chiara Ribechini",
@@ -784,7 +784,7 @@
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
-      "tracking": "",
+      "tracking": "CK664331032",
       "corriere": ""
     },
     {
