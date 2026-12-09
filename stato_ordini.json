@@ -801,6 +801,19 @@
       "corriere": ""
     },
     {
+      "id": "577006789634136247",
+      "canale": "TikTok",
+      "cliente": "Lunedì 18:27:30",
+      "data": "17/12/2026 23:59",
+      "totale": "0,06 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "Spediti",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1035",
       "canale": "Shopify",
       "cliente": "Daniela Cugurra",
