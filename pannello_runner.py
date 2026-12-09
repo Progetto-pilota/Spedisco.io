@@ -34,7 +34,7 @@ GITHUB_API_URL = f"https://api.github.com/repos/{REPO_NAME}/contents/stato_ordin
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-PROFILE_DIR = r"C:\actions-runner\spedisci_profilo"
+PROFILE_DIR = r"C:\actions-runner\chrome_profilo"
 ARCHIVE_DIR = os.path.join(os.path.expanduser("~"), "Desktop", "archivio_pdf")
 os.makedirs(ARCHIVE_DIR, exist_ok=True)
 
@@ -420,7 +420,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
 
     if os.path.exists(PROFILE_DIR):
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False)
             page = context.pages[0] if context.pages else context.new_page()
 
             if (not target_singolo and nuovi_shop) or isinstance(target_singolo, dict):
@@ -591,7 +591,7 @@ def sincronizza_dashboard_web(orders_shopify):
 
     try:
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="chrome", headless=False)
             page = context.pages[0] if context.pages else context.new_page()
 
             page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
