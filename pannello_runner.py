@@ -411,7 +411,10 @@ def scarica_ldv_da_shippings(page, context, cid, cognome):
                             return True
     return False
 def elabora_spedizioni(orders_shopify, target_singolo=None):
-    nuovi_shop = [o for o in orders_shopify if o.get("fulfillment_status") != "fulfilled" and not o.get("cancelled_at")]
+    if isinstance(target_singolo, dict) and (target_singolo.get("financial_status") == "refunded" or target_singolo.get("cancelled_at")):
+        print(f"[SHOPIFY] Ordine rimborsato o annullato: nessuna evasione avviata.")
+        return []
+    nuovi_shop = [o for o in orders_shopify if o.get("fulfillment_status") != "fulfilled" and o.get("financial_status") != "refunded" and not o.get("cancelled_at")]
     print(f"[SHOPIFY] Nuovi ordini da evadere trovati: {[o.get('name') for o in nuovi_shop]}")
     tiktok_elaborati = []
 
@@ -633,6 +636,8 @@ def sincronizza_dashboard_web(orders_shopify):
             "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
             "ldv_creata": ldv_ok or bool(trk),
             "evaso": o.get("fulfillment_status") == "fulfilled",
+            "rimborsato": o.get("financial_status") == "refunded",
+            "stato_pagamento": o.get("financial_status") or "",
             "tracking": trk,
             "corriere": corr,
         })
