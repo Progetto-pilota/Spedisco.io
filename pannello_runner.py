@@ -170,7 +170,7 @@ def stampa_ddt_tiktok_seller(page, context, cid):
     if not os.path.exists(ddt_pdf):
         for tab in ["to_ship", "shipped"]:
             try:
-                page.goto(f"https://seller-it.tiktok.com/order?tab={tab}", wait_until="domcontentloaded", timeout=25000)
+                page.goto("https://seller-it.tiktok.com", wait_until="domcontentloaded", timeout=25000)
                 page.wait_for_timeout(4000)
             except Exception as e:
                 print(f"[TIKTOK SELLER] Errore apertura pagina ({tab}): {e}")
@@ -535,7 +535,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
 def leggi_da_spedire_tiktok_seller(page):
     da_spedire_tt = []
     try:
-        page.goto("https://seller-it.tiktok.com/order?tab=to_ship", wait_until="domcontentloaded", timeout=25000)
+        page.goto("https://seller-it.tiktok.com", wait_until="domcontentloaded", timeout=25000)
         try:
             page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
             page.wait_for_timeout(1500)
@@ -543,9 +543,13 @@ def leggi_da_spedire_tiktok_seller(page):
             page.wait_for_timeout(5000)
 
         if "login" in page.url:
-            print("[TIKTOK SELLER] Sessione non loggata su https://tiktok.com")
+            print("[TIKTOK SELLER] Sessione non loggata nel Seller Center.")
             return []
 
+        voce_ordini = page.get_by_text(re.compile(r"^(Ordini|Orders)$", re.I)).first
+        if voce_ordini.count() > 0:
+            voce_ordini.click()
+            page.wait_for_timeout(3000)
         body_txt = page.locator("body").inner_text()
         for m in re.finditer(r"\b(57\d{12,20})\b", body_txt):
             cid = m.group(1)
@@ -586,59 +590,59 @@ def sincronizza_dashboard_web(orders_shopify):
     visti_tt = set()
 
     try:
-            with sync_playwright() as p:
-                context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
-                page = context.pages[0] if context.pages else context.new_page()
+        with sync_playwright() as p:
+            context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
+            page = context.pages[0] if context.pages else context.new_page()
 
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                page.wait_for_timeout(3000)
+            page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+            page.wait_for_timeout(3000)
 
-                if assicura_login_spedisci(page):
-                    if "/tiktok" not in page.url:
-                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
-                    imposta_vista_tabella_spedisci(page, esegui_import=True)
-                    righe_tt = page.locator("table tbody tr")
-                    for idx in range(righe_tt.count()):
-                        info = estrai_dati_riga_tiktok(righe_tt.nth(idx))
-                        if info and info["id"] not in visti_tt:
-                            visti_tt.add(info["id"])
-                            lista_tt.append(info)
+            if assicura_login_spedisci(page):
+                if "/tiktok" not in page.url:
+                    page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                    page.wait_for_timeout(3000)
+                imposta_vista_tabella_spedisci(page, esegui_import=True)
+                righe_tt = page.locator("table tbody tr")
+                for idx in range(righe_tt.count()):
+                    info = estrai_dati_riga_tiktok(righe_tt.nth(idx))
+                    if info and info["id"] not in visti_tt:
+                        visti_tt.add(info["id"])
+                        lista_tt.append(info)
 
-                for ord_seller in leggi_da_spedire_tiktok_seller(page):
-                    if ord_seller["id"] not in visti_tt:
-                        visti_tt.add(ord_seller["id"])
-                        lista_tt.append(ord_seller)
+            for ord_seller in leggi_da_spedire_tiktok_seller(page):
+                if ord_seller["id"] not in visti_tt:
+                    visti_tt.add(ord_seller["id"])
+                    lista_tt.append(ord_seller)
 
-                context.close()
+            context.close()
     except Exception as e:
-            print(f"[SYNC TIKTOK] Errore sincronizzazione TikTok: {e}")
+        print(f"[SYNC TIKTOK] Errore sincronizzazione TikTok: {e}")
 
     lista_shop = []
     for o in orders_shopify:
         if o.get("cancelled_at"):
-            continue
+        continue
         cid = o.get("name", "").replace("#", "").strip()
         c = o.get("shipping_address") or o.get("billing_address") or {}
         nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente Shopify"
         trk, corr = leggi_tracking_locale(cid)
         if not trk and o.get("fulfillments"):
-            f0 = o["fulfillments"][-1]
-            trk = f0.get("tracking_number") or ""
-            corr = f0.get("tracking_company") or corr
+        f0 = o["fulfillments"][-1]
+        trk = f0.get("tracking_number") or ""
+        corr = f0.get("tracking_company") or corr
         ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
         lista_shop.append({
-            "id": cid,
-            "canale": "Shopify",
-            "cliente": nome,
-            "data": (o.get("created_at") or "")[:10],
-            "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
-            "ldv_creata": ldv_ok or bool(trk),
-            "evaso": o.get("fulfillment_status") == "fulfilled",
-            "rimborsato": o.get("financial_status") == "refunded",
-            "stato_pagamento": o.get("financial_status") or "",
-            "tracking": trk,
-            "corriere": corr,
+        "id": cid,
+        "canale": "Shopify",
+        "cliente": nome,
+        "data": (o.get("created_at") or "")[:10],
+        "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
+        "ldv_creata": ldv_ok or bool(trk),
+        "evaso": o.get("fulfillment_status") == "fulfilled",
+        "rimborsato": o.get("financial_status") == "refunded",
+        "stato_pagamento": o.get("financial_status") or "",
+        "tracking": trk,
+        "corriere": corr,
         })
 
     tutti_ordini = sorted(
@@ -654,10 +658,10 @@ def sincronizza_dashboard_web(orders_shopify):
         dati_precedenti = g.json()
         sha = dati_precedenti.get("sha")
         try:
-            contenuto_precedente = base64.b64decode(dati_precedenti.get("content", "")).decode("utf-8")
-            ordini_precedenti = json.loads(contenuto_precedente).get("orders", [])
+        contenuto_precedente = base64.b64decode(dati_precedenti.get("content", "")).decode("utf-8")
+        ordini_precedenti = json.loads(contenuto_precedente).get("orders", [])
         except Exception as e:
-            print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
+        print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
     else:
         g.raise_for_status()
 
