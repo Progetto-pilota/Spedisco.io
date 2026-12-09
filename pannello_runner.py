@@ -621,52 +621,43 @@ def sincronizza_dashboard_web(orders_shopify):
     lista_shop = []
     for o in orders_shopify:
         if o.get("cancelled_at"):
-        continue
+            continue
         cid = o.get("name", "").replace("#", "").strip()
         c = o.get("shipping_address") or o.get("billing_address") or {}
         nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente Shopify"
         trk, corr = leggi_tracking_locale(cid)
         if not trk and o.get("fulfillments"):
-        f0 = o["fulfillments"][-1]
-        trk = f0.get("tracking_number") or ""
-        corr = f0.get("tracking_company") or corr
+            f0 = o["fulfillments"][-1]
+            trk = f0.get("tracking_number") or ""
+            corr = f0.get("tracking_company") or corr
         ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
         lista_shop.append({
-        "id": cid,
-        "canale": "Shopify",
-        "cliente": nome,
-        "data": (o.get("created_at") or "")[:10],
-        "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
-        "ldv_creata": ldv_ok or bool(trk),
-        "evaso": o.get("fulfillment_status") == "fulfilled",
-        "rimborsato": o.get("financial_status") == "refunded",
-        "stato_pagamento": o.get("financial_status") or "",
-        "tracking": trk,
-        "corriere": corr,
+            "id": cid,
+            "canale": "Shopify",
+            "cliente": nome,
+            "data": (o.get("created_at") or "")[:10],
+            "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
+            "ldv_creata": ldv_ok or bool(trk),
+            "evaso": o.get("fulfillment_status") == "fulfilled",
+            "rimborsato": o.get("financial_status") == "refunded",
+            "stato_pagamento": o.get("financial_status") or "",
+            "tracking": trk,
+            "corriere": corr,
         })
 
-    tutti_ordini = sorted(
-        lista_tt + lista_shop,
-        key=lambda x: 1 if (x.get("ldv_creata") or x.get("evaso")) else 0,
-    )
-
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
-    sha = None
     g = requests.get(GITHUB_API_URL, headers=headers, timeout=15)
+    g.raise_for_status()
+    dati_precedenti = g.json()
+    sha = dati_precedenti.get("sha")
     ordini_precedenti = []
-    if g.status_code == 200:
-        dati_precedenti = g.json()
-        sha = dati_precedenti.get("sha")
-        try:
+    try:
         contenuto_precedente = base64.b64decode(dati_precedenti.get("content", "")).decode("utf-8")
         ordini_precedenti = json.loads(contenuto_precedente).get("orders", [])
-        except Exception as e:
+    except Exception as e:
         print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
-    else:
-        g.raise_for_status()
 
-    # Non perdere gli ordini TikTok già acquisiti se la lettura del portale
-    # restituisce temporaneamente zero risultati o il profilo non è disponibile.
+    # Conserva gli ordini TikTok precedenti se il portale non restituisce dati.
     tiktok_per_id = {
         str(o.get("id")): o for o in ordini_precedenti
         if str(o.get("canale", "")).lower() == "tiktok" and o.get("id")
@@ -683,14 +674,14 @@ def sincronizza_dashboard_web(orders_shopify):
     content_b64 = base64.b64encode(
         json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
     ).decode()
-    payload = {"message": "Aggiornamento elenco ordini Shopify + TikTok", "content": content_b64}
-    if sha:
-        payload["sha"] = sha
-
+    payload = {
+        "message": "Aggiornamento elenco ordini Shopify + TikTok",
+        "content": content_b64,
+        "sha": sha,
+    }
     salva = requests.put(GITHUB_API_URL, headers=headers, json=payload, timeout=15)
     salva.raise_for_status()
-    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} nuovi/aggiornati TikTok, {len(lista_tt_completa)} TikTok totali, {len(lista_shop)} Shopify).")
-
+    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} letti ora, {len(lista_tt_completa)} TikTok totali, {len(lista_shop)} Shopify).")
 
 if __name__ == "__main__":
     arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
