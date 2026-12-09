@@ -30,7 +30,7 @@ BASE_SHOPIFY = "https://miacaramiss.myshopify.com"
 BASE_SPEDISCI = "https://spedisci.online"
 
 REPO_NAME = os.environ.get("GITHUB_REPOSITORY", "Progetto-pilota/Spedisco.io")
-GITHUB_API_URL = f"https://github.com{REPO_NAME}/contents/stato_ordini.json"
+GITHUB_API_URL = f"https://api.github.com/repos/{REPO_NAME}/contents/stato_ordini.json"
 
 SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
