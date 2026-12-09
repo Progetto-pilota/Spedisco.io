@@ -12,31 +12,26 @@
   body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 24px; color: #222; }
   .layout { display: flex; gap: 24px; max-width: 1440px; margin: 0 auto; align-items: flex-start; }
   .col-left { flex: 1; min-width: 0; }
-  .col-right { width: 410px; flex-shrink: 0; position: sticky; top: 24px; }
+  .col-right { width: 400px; flex-shrink: 0; position: sticky; top: 24px; }
   .card { background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
   h2 { margin-top: 0; font-size: 23px; }
-  input { width: 100%; padding: 14px; margin: 10px 0 14px; border: 1px solid #ccc; border-radius: 8px; font-size: 17px; }
-  button { width: 100%; padding: 15px; border: none; border-radius: 8px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 12px; transition: 0.15s; }
+  input { width: 100%; padding: 14px; margin: 10px 0 16px; border: 1px solid #ccc; border-radius: 8px; font-size: 17px; }
+  button { width: 100%; padding: 16px; border: none; border-radius: 8px; color: #fff; font-size: 17px; font-weight: bold; cursor: pointer; margin-bottom: 14px; transition: 0.15s; }
   .btn-main { background: #dc3545; }
   .btn-main:hover { background: #c82333; }
   .btn-sub { background: #6f42c1; }
   .btn-sub:hover { background: #5a32a3; }
   .btn-sync { background: #0d6efd; padding: 12px 18px; font-size: 15px; width: auto; margin: 0; }
   .btn-sync:hover { background: #0b5ed7; }
-  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-  .btn-row { width: auto; padding: 9px 12px; font-size: 14px; margin: 0; background: #198754; border-radius: 7px; }
+  .btn-row { width: auto; padding: 10px 16px; font-size: 15px; margin: 0; background: #198754; border-radius: 7px; }
   .btn-row:hover { background: #157347; }
-  .btn-ldv { background: #0d6efd; }
-  .btn-ldv:hover { background: #0b5ed7; }
-  .btn-bolla { background: #fd7e14; }
-  .btn-bolla:hover { background: #e36b09; }
   .msg { padding: 14px; border-radius: 8px; margin-bottom: 18px; display: none; text-align: center; font-weight: bold; font-size: 15px; }
   .ok { background: #d4edda; color: #155724; }
   .warn { background: #fff3cd; color: #856404; }
   .err { background: #f8d7da; color: #721c24; }
   table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 16px; }
-  th, td { padding: 14px 10px; border-bottom: 1px solid #e9ecef; text-align: left; vertical-align: middle; }
-  th { background: #f8f9fa; color: #333; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px; }
+  th, td { padding: 14px 12px; border-bottom: 1px solid #e9ecef; text-align: left; vertical-align: middle; }
+  th { background: #f8f9fa; color: #333; font-size: 15px; text-transform: uppercase; letter-spacing: 0.4px; }
   tr:hover { background: #fafbfc; }
   .badge { padding: 6px 12px; border-radius: 14px; font-size: 14px; font-weight: bold; display: inline-block; }
   .b-ok { background: #d4edda; color: #155724; }
@@ -69,15 +64,11 @@
 
     <button class="btn-main" onclick="avvia('nuovi')">🚀 Elabora Nuovi Ordini<br><span style="font-size:13px; font-weight:normal;">(Shopify + TikTok: LDV + DDT)</span></button>
 
-    <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+    <hr style="border:0; border-top:1px solid #eee; margin:22px 0;">
 
     <label style="font-size:16px;"><b>Singolo Ordine (Shopify o TikTok):</b></label>
     <input type="text" id="ordine" placeholder="Es. 1030 oppure 577008503584843657">
-    <button class="btn-sub" onclick="avviaSingolo('')">⚡ Evadi e Stampa Tutto</button>
-    <div style="display:flex; gap:8px;">
-      <button class="btn-ldv" style="padding:12px; font-size:14px;" onclick="avviaSingolo('ldv_')">🏷️ Solo Etichetta</button>
-      <button class="btn-bolla" style="padding:12px; font-size:14px;" onclick="avviaSingolo('bolla_')">📄 Solo Bolla</button>
-    </div>
+    <button class="btn-sub" onclick="avviaSingolo()">⚡ Evadi e Stampa Ordine</button>
 
     <details id="cfgBox">
       <summary style="cursor:pointer">⚙️ Configurazione GitHub</summary>
@@ -113,10 +104,10 @@ function mostra(testo, tipo) {
   m.style.display = "block";
 }
 
-function avviaSingolo(prefisso) {
+function avviaSingolo() {
   const num = document.getElementById("ordine").value.trim().replace("#", "");
   if (!num) return mostra("Inserisci un numero d'ordine!", "err");
-  avvia(prefisso + num);
+  avvia(num);
 }
 
 function renderizzaTabella(ordini) {
@@ -126,7 +117,7 @@ function renderizzaTabella(ordini) {
     box.innerHTML = "<p style='color:#777'>Nessun ordine trovato.</p>";
     return;
   }
-  let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azioni Stampa</th></tr>";
+  let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
   for (const o of ordiniCache) {
     const rimborsato = o.rimborsato || o.stato_pagamento === "refunded";
     const pronto = o.ldv_creata || o.evaso;
@@ -141,27 +132,16 @@ function renderizzaTabella(ordini) {
       : pronto
         ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${trkHtml}`
         : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
-
-    let azioniHtml = "";
-    if (rimborsato) {
-      azioniHtml = `<button class="btn-row" disabled style="opacity:.55;cursor:not-allowed;">Non da evadere</button>`;
-    } else if (pronto) {
-      azioniHtml = `<div class="btn-group">
-        <button class="btn-row btn-ldv" onclick="avvia('ldv_${o.id}')">🏷️ Etichetta</button>
-        <button class="btn-row btn-bolla" onclick="avvia('bolla_${o.id}')">📄 Bolla</button>
-      </div>`;
-    } else {
-      azioniHtml = `<div class="btn-group">
-        <button class="btn-row" onclick="avvia('${o.id}')">⚡ Evadi</button>
-        <button class="btn-row btn-bolla" onclick="avvia('bolla_${o.id}')">📄 Bolla</button>
-      </div>`;
-    }
-
+    const btnLabel = rimborsato ? "Non da evadere" : (pronto ? "🖨️ Ristampa" : "⚡ Evadi");
+    const cmdArg = pronto ? `ristampa_${o.id}` : `${o.id}`;
+    const btnAttr = rimborsato
+      ? 'disabled style="opacity:.55;cursor:not-allowed;"'
+      : `onclick="avvia('${cmdArg}')"`;
     html += `<tr>
       <td><b style="font-size:17px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:14px;">${o.data || ""}</span></td>
       <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:15px;">${o.totale || ""}</span></td>
       <td>${badge}</td>
-      <td>${azioniHtml}</td>
+      <td><button class="btn-row" ${btnAttr}>${btnLabel}</button></td>
     </tr>`;
   }
   html += "</table>";
@@ -175,6 +155,7 @@ async function caricaElenco() {
   const token = localStorage.getItem("gh_token");
   const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
 
+  // 1. Legge direttamente tramite API GitHub (zero cache CDN, aggiornamento immediato)
   if (token) {
     try {
       const apiRes = await fetch(`https://api.github.com/repos/${repo}/contents/stato_ordini.json?t=${Date.now()}`, {
@@ -200,6 +181,7 @@ async function caricaElenco() {
     }
   }
 
+  // 2. Fallback su file statico se non c'è ancora il token
   try {
     const res = await fetch("stato_ordini.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) {
@@ -217,7 +199,7 @@ async function caricaElenco() {
 function avviaPollingAutomatico() {
   if (pollingTimer) clearInterval(pollingTimer);
   let tentativi = 0;
-  const maxTentativi = 24;
+  const maxTentativi = 24; // controlla ogni 5 secondi per 2 minuti
   pollingTimer = setInterval(async () => {
     tentativi++;
     const aggiornato = await caricaElenco();
@@ -229,7 +211,7 @@ function avviaPollingAutomatico() {
       clearInterval(pollingTimer);
       pollingTimer = null;
     }
-  }, 4000);
+  }, 5000);
 }
 
 async function avvia(comando) {
@@ -243,13 +225,13 @@ async function avvia(comando) {
   if (comando === "nuovi" && ordiniCache.length > 0) {
     const daFare = ordiniCache.filter(o => !o.ldv_creata && !o.evaso && !o.rimborsato && o.stato_pagamento !== "refunded");
     if (daFare.length === 0) {
-      mostra("ℹ️ Ordini già evasi — tutte le LDV risultano già create! Usa Etichetta o Bolla nell'elenco a sinistra.", "warn");
+      mostra("ℹ️ Ordini già evasi — tutte le LDV risultano già create! Usa Ristampa nell'elenco a sinistra.", "warn");
       return;
     }
   }
 
   const apiUrl = `https://api.github.com/repos/${repo}/actions/workflows/pannello.yml/dispatches`;
-  mostra("⏳ Comando inviato al runner! Aggiornamento automatico attivo...", "ok");
+  mostra("⏳ Comando inviato al runner! La tabella si aggiornerà da sola appena finisce...", "ok");
 
   try {
     const res = await fetch(apiUrl, {
@@ -277,6 +259,7 @@ async function avvia(comando) {
 }
 
 caricaElenco();
+// Aggiornamento silenzioso automatico ogni 30 secondi anche senza premere nulla
 setInterval(caricaElenco, 30000);
 </script>
 </body>
