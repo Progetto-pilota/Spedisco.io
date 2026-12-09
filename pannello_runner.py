@@ -585,8 +585,7 @@ def sincronizza_dashboard_web(orders_shopify):
     lista_tt = []
     visti_tt = set()
 
-    if os.path.exists(PROFILE_DIR):
-        try:
+    try:
             with sync_playwright() as p:
                 context = p.chromium.launch_persistent_context(PROFILE_DIR, channel="msedge", headless=False)
                 page = context.pages[0] if context.pages else context.new_page()
@@ -612,7 +611,7 @@ def sincronizza_dashboard_web(orders_shopify):
                         lista_tt.append(ord_seller)
 
                 context.close()
-        except Exception as e:
+    except Exception as e:
             print(f"[SYNC TIKTOK] Errore sincronizzazione TikTok: {e}")
 
     lista_shop = []
