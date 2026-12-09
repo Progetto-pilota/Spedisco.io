@@ -217,14 +217,11 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             except Exception as e:
                 print(f"[TIKTOK SELLER] Errore ricerca ordine {cid}: {e}")
 
-        # TikTok Seller Center ha i pannelli azione div[data-log_main_order_id="<cid>"] nel DOM.
-        # Apriamo via JS o hover/click il dropdown su tutti i pannelli dell'ordine!
         voce_stampa = page.locator(':text("Stampa documenti"), :text("Stampa il documento")').first
         pannelli_ordine = page.locator(f'div[data-log_main_order_id="{cid}"]')
 
         for idx_p in range(pannelli_ordine.count()):
             pan = pannelli_ordine.nth(idx_p)
-            # Rende temporaneamente visibile il blocco se nascosto e apre il trigger '...'
             try:
                 page.evaluate(
                     """(el) => {
@@ -247,7 +244,6 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             if voce_stampa.count() > 0:
                 break
 
-            # Prova anche a cliccare tramite Playwright tutti i figli del pannello visibile
             if pan.is_visible():
                 figli = pan.locator('button, [role="button"], span, svg')
                 for idx_f in range(figli.count() - 1, -1, -1):
@@ -265,7 +261,6 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             if voce_stampa.count() > 0:
                 break
 
-        # Metodo alternativo diretto: apri la pagina dettaglio ordine di TikTok Seller Center!
         if voce_stampa.count() == 0:
             print(f"[TIKTOK SELLER] Apro pagina dettaglio ordine {cid} per stampare la bolla...")
             try:
@@ -387,7 +382,71 @@ def assicura_login_spedisci(page):
     return "/login" not in page.url
 
 
+def importa_ordini_spedisci(page, canale="shopify"):
+    """
+    Replica la sezione in alto 'Seleziona sito e la data degli ordini da importare'
+    presente sia su /shopify sia su /tiktok (pulsante blu 'Importa').
+    """
+    oggi = datetime.now()
+    tre_giorni_fa = oggi - timedelta(days=3)
+    range_str = f"{tre_giorni_fa.strftime('%d/%m/%Y')} - {oggi.strftime('%d/%m/%Y')}"
+
+    try:
+        # 1. Cerca il primo input data nella sezione alta di importazione (prima dei Filtri)
+        inp_data = page.locator('input#import_dateFrom, input[name*="import_date"]').first
+        if inp_data.count() == 0:
+            # Sulla pagina /tiktok l'input ha il formato DD/MM/YYYY - DD/MM/YYYY accanto al pulsante Importa
+            inp_data = page.locator('input[value*=" - "], input[placeholder*="/"]').first
+
+        if inp_data.count() > 0:
+            inp_data.click(force=True)
+            page.wait_for_timeout(400)
+            inp_data.fill(range_str)
+            inp_data.press("Tab")
+            page.wait_for_timeout(400)
+            # Chiude eventuale calendario daterangepicker cliccando Applica se presente
+            btn_apply = page.locator('.daterangepicker:visible button.applyBtn, .daterangepicker:visible button:has-text("Applica"), .daterangepicker:visible button:has-text("Apply")').first
+            if btn_apply.count() > 0:
+                btn_apply.click(force=True)
+                page.wait_for_timeout(400)
+
+        # 2. Clicca sul pulsante blu 'Importa'
+        btn_imp = page.locator('button:has-text("Importa"), a:has-text("Importa"), input[value="Importa"]').first
+        if btn_imp.count() > 0:
+            print(f"[IMPORTA {canale.upper()}] Avvio importazione ordini ({range_str})...")
+            btn_imp.click(force=True)
+            page.wait_for_timeout(6000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=10000)
+            except Exception:
+                pass
+            print(f"[IMPORTA {canale.upper()}] Importazione completata.")
+        else:
+            print(f"[IMPORTA {canale.upper()}] Pulsante 'Importa' non trovato nella pagina.")
+    except Exception as e:
+        print(f"[IMPORTA {canale.upper()}] Errore durante importazione: {e}")
+
+
 def imposta_vista_tabella_spedisci(page):
+    # Imposta anche il filtro 'Data ordini' sugli ultimi 3 giorni se presente
+    oggi = datetime.now()
+    tre_giorni_fa = oggi - timedelta(days=3)
+    range_str = f"{tre_giorni_fa.strftime('%d/%m/%Y')} - {oggi.strftime('%d/%m/%Y')}"
+
+    filtri_data = page.locator('input[value*=" - "]')
+    if filtri_data.count() >= 2:
+        try:
+            f_data = filtri_data.nth(1)
+            f_data.click(force=True)
+            f_data.fill(range_str)
+            f_data.press("Enter")
+            btn_apply = page.locator('.daterangepicker:visible button.applyBtn, .daterangepicker:visible button:has-text("Applica"), .daterangepicker:visible button:has-text("Apply")').first
+            if btn_apply.count() > 0:
+                btn_apply.click(force=True)
+            page.wait_for_timeout(2000)
+        except Exception:
+            pass
+
     sel_len = page.locator('select[name*="length"], .dataTables_length select').first
     if sel_len.count() > 0:
         try:
@@ -397,14 +456,15 @@ def imposta_vista_tabella_spedisci(page):
             pass
 
 
-def clicca_spedisci_selezionati(page):
+def clicca_spedisci_selezionati(page, num_ordini=1):
     btn = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
     if btn.count() > 0:
-        print("[SPEDISCI] Clic su 'Spedisci selezionati'...")
+        attesa_ms = max(10000, num_ordini * 5000)
+        print(f"[SPEDISCI] Clic su 'Spedisci selezionati' per {num_ordini} ordini (attesa {attesa_ms // 1000}s)...")
         btn.click()
-        page.wait_for_timeout(10000)
+        page.wait_for_timeout(attesa_ms)
         try:
-            page.wait_for_load_state("networkidle", timeout=10000)
+            page.wait_for_load_state("networkidle", timeout=12000)
         except Exception:
             pass
 
@@ -679,7 +739,7 @@ def leggi_ordini_tiktok_seller(page):
     return list(ordini.values())
 
 
-def elabora_spedizioni(orders_shopify, target_singolo=None):
+def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False):
     if isinstance(target_singolo, dict) and (target_singolo.get("financial_status") == "refunded" or target_singolo.get("cancelled_at")):
         print("[SHOPIFY] Ordine rimborsato o annullato: nessuna evasione avviata.")
         return []
@@ -701,6 +761,9 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                     if "/shopify" not in page.url:
                         page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
                         page.wait_for_timeout(3000)
+
+                    if not is_ristampa:
+                        importa_ordini_spedisci(page, "shopify")
 
                     imposta_vista_tabella_spedisci(page)
                     righe_shop = page.locator("table tbody tr")
@@ -736,7 +799,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                     print(f"[SHOPIFY] Ordini selezionati per elaborazione/ristampa: {list(cids_da_spedire)}")
 
                     if spuntati > 0:
-                        clicca_spedisci_selezionati(page)
+                        clicca_spedisci_selezionati(page, spuntati)
 
                     for o in orders_shopify:
                         cid = o.get("name", "").replace("#", "").strip()
@@ -756,7 +819,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
             # --- 2. LATO TIKTOK (/tiktok + Seller Center) ---
             if not target_singolo or isinstance(target_singolo, str):
                 ids_da_spedire_seller = set()
-                if not target_singolo:
+                if not target_singolo and not is_ristampa:
                     ord_seller_attuali = leggi_ordini_tiktok_seller(page)
                     ids_da_spedire_seller = {o["id"] for o in ord_seller_attuali if o.get("da_spedire")}
 
@@ -767,6 +830,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                     if "/tiktok" not in page.url:
                         page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                         page.wait_for_timeout(3000)
+
+                    # Esegue l'importazione degli ordini da TikTok su angel.spedisci.online/tiktok prima di spuntarli!
+                    if not is_ristampa:
+                        importa_ordini_spedisci(page, "tiktok")
 
                     imposta_vista_tabella_spedisci(page)
                     righe_tt = page.locator("table tbody tr")
@@ -791,7 +858,8 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                                     spuntati_tt += 1
                             da_spedire_tt.append(info)
                         else:
-                            if info["da_spedire"] and info["id"] in ids_da_spedire_seller:
+                            # Se l'ordine ha 'Nessuna spedizione' su /tiktok (ed è 'Da spedire' su Seller Center oppure la lettura Seller Center era vuota)
+                            if info["da_spedire"] and (not ids_da_spedire_seller or info["id"] in ids_da_spedire_seller):
                                 chk = r_el.locator('input[type="checkbox"]').first
                                 if chk.count() > 0 and chk.is_enabled():
                                     chk.check()
@@ -804,7 +872,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
                     print(f"[TIKTOK] Ordini selezionati per elaborazione/ristampa: {[x['id'] for x in da_spedire_tt]}")
 
                     if spuntati_tt > 0:
-                        clicca_spedisci_selezionati(page)
+                        clicca_spedisci_selezionati(page, spuntati_tt)
 
                     if da_spedire_tt:
                         page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
@@ -862,6 +930,7 @@ def sincronizza_dashboard_web(orders_shopify):
                 if "/tiktok" not in page.url:
                     page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                     page.wait_for_timeout(3000)
+                importa_ordini_spedisci(page, "tiktok")
                 imposta_vista_tabella_spedisci(page)
                 righe_tt = page.locator("table tbody tr")
                 for idx in range(righe_tt.count()):
@@ -884,6 +953,7 @@ def sincronizza_dashboard_web(orders_shopify):
                 if "/shopify" not in page.url:
                     page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
                     page.wait_for_timeout(3000)
+                importa_ordini_spedisci(page, "shopify")
                 imposta_vista_tabella_spedisci(page)
                 righe_sp = page.locator("table tbody tr")
                 for idx in range(righe_sp.count()):
@@ -983,13 +1053,14 @@ if __name__ == "__main__":
     if comando == "aggiorna":
         sincronizza_dashboard_web(ordini_attuali)
     elif comando == "nuovi":
-        elabora_spedizioni(ordini_attuali, None)
+        elabora_spedizioni(ordini_attuali, None, is_ristampa=False)
         sincronizza_dashboard_web(get_shopify_orders())
     else:
+        is_ristampa = comando.lower().startswith("ristampa")
         cid_cercato = re.sub(r"(?i)^ristampa[:_\s-]*", "", comando).replace("#", "").strip()
         is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
         if is_tiktok_id:
-            elabora_spedizioni(ordini_attuali, cid_cercato)
+            elabora_spedizioni(ordini_attuali, cid_cercato, is_ristampa=is_ristampa)
         else:
             target_shop = next(
                 (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
@@ -1003,4 +1074,4 @@ if __name__ == "__main__":
                 )
                 trovati = r_sing.json().get("orders", []) if r_sing.status_code == 200 else []
                 target_shop = trovati[0] if trovati else {"id": 0, "name": f"#{cid_cercato}"}
-            elabora_spedizioni(ordini_attuali, target_shop)
+            elabora_spedizioni(ordini_attuali, target_shop, is_ristampa=is_ristampa)
