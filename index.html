@@ -78,7 +78,7 @@
 <script>
 let ordiniCache = [];
 
-document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
+document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
 if (!localStorage.getItem("gh_token")) {
   document.getElementById("cfgBox").open = true;
@@ -147,7 +147,7 @@ async function caricaElenco() {
 
 async function avvia(comando) {
   const token = localStorage.getItem("gh_token");
-  const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/spedisci";
+  const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
   if (!token) {
     document.getElementById("cfgBox").open = true;
     return mostra("Inserisci prima il GitHub Token qui sotto.", "err");
@@ -161,7 +161,7 @@ async function avvia(comando) {
     }
   }
 
-  const apiUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
+  const apiUrl = `https://api.github.com/repos/${repo}/actions/workflows/pannello.yml/dispatches`;
   mostra("⏳ Invio comando al runner in corso...", "ok");
 
   try {
