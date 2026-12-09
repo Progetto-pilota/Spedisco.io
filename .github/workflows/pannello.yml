@@ -6,7 +6,7 @@ on:
       comando:
         description: 'Comando da eseguire (nuovi, aggiorna o numero ordine)'
         required: true
-        default: 'nuovi'
+        default: 'aggiorna'
   schedule:
     - cron: '*/10 * * * *'
 
