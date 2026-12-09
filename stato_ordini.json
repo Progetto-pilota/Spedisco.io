@@ -707,12 +707,14 @@
     {
       "id": "577005988440414990",
       "canale": "TikTok",
-      "cliente": "577005988440414990",
-      "data": "06/12 15:05",
-      "totale": "",
+      "cliente": "Domenica 16:05:53",
+      "data": "15/12/2026 23:59",
+      "totale": "10,99 €",
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
+      "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664305987",
       "corriere": ""
     },
@@ -742,6 +744,20 @@
       "stato_tiktok": "Completati",
       "fonte_stato": "TikTok Seller",
       "tracking": "",
+      "corriere": ""
+    },
+    {
+      "id": "577005587295279372",
+      "canale": "TikTok",
+      "cliente": "Domenica 00:31:40",
+      "data": "15/12/2026 23:59",
+      "totale": "1,99 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664305981",
       "corriere": ""
     },
     {
