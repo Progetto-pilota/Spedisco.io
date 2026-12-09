@@ -170,7 +170,7 @@ def stampa_ddt_tiktok_seller(page, context, cid):
     if not os.path.exists(ddt_pdf):
         for tab in ["to_ship", "shipped"]:
             try:
-                page.goto(f"https://tiktok.com{tab}", wait_until="domcontentloaded", timeout=25000)
+                page.goto(f"https://seller-it.tiktok.com/order?tab={tab}", wait_until="domcontentloaded", timeout=25000)
                 page.wait_for_timeout(4000)
             except Exception as e:
                 print(f"[TIKTOK SELLER] Errore apertura pagina ({tab}): {e}")
@@ -535,7 +535,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
 def leggi_da_spedire_tiktok_seller(page):
     da_spedire_tt = []
     try:
-        page.goto("https://tiktok.com", wait_until="domcontentloaded", timeout=25000)
+        page.goto("https://seller-it.tiktok.com/order?tab=to_ship", wait_until="domcontentloaded", timeout=25000)
         try:
             page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
             page.wait_for_timeout(1500)
@@ -650,8 +650,32 @@ def sincronizza_dashboard_web(orders_shopify):
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
     sha = None
     g = requests.get(GITHUB_API_URL, headers=headers, timeout=15)
+    ordini_precedenti = []
     if g.status_code == 200:
-        sha = g.json().get("sha")
+        dati_precedenti = g.json()
+        sha = dati_precedenti.get("sha")
+        try:
+            contenuto_precedente = base64.b64decode(dati_precedenti.get("content", "")).decode("utf-8")
+            ordini_precedenti = json.loads(contenuto_precedente).get("orders", [])
+        except Exception as e:
+            print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
+    else:
+        g.raise_for_status()
+
+    # Non perdere gli ordini TikTok già acquisiti se la lettura del portale
+    # restituisce temporaneamente zero risultati o il profilo non è disponibile.
+    tiktok_per_id = {
+        str(o.get("id")): o for o in ordini_precedenti
+        if str(o.get("canale", "")).lower() == "tiktok" and o.get("id")
+    }
+    for ordine_tt in lista_tt:
+        tiktok_per_id[str(ordine_tt.get("id"))] = ordine_tt
+
+    lista_tt_completa = list(tiktok_per_id.values())
+    tutti_ordini = sorted(
+        lista_tt_completa + lista_shop,
+        key=lambda x: 1 if (x.get("ldv_creata") or x.get("evaso")) else 0,
+    )
 
     content_b64 = base64.b64encode(
         json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
@@ -660,8 +684,9 @@ def sincronizza_dashboard_web(orders_shopify):
     if sha:
         payload["sha"] = sha
 
-    requests.put(GITHUB_API_URL, headers=headers, json=payload, timeout=15)
-    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} TikTok, {len(lista_shop)} Shopify).")
+    salva = requests.put(GITHUB_API_URL, headers=headers, json=payload, timeout=15)
+    salva.raise_for_status()
+    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} nuovi/aggiornati TikTok, {len(lista_tt_completa)} TikTok totali, {len(lista_shop)} Shopify).")
 
 
 if __name__ == "__main__":
