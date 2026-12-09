@@ -46,6 +46,25 @@
   .src-tt { background: #111; color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
   .trk-box { margin-top: 7px; font-size: 14px; background: #eef2ff; padding: 6px 10px; border-radius: 6px; display: inline-block; color: #1e3a8a; }
   details { margin-top: 18px; font-size: 14px; color: #555; }
+
+  @keyframes lampeggio-stampa {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.96);
+      box-shadow: 0 0 12px rgba(255, 193, 7, 0.9);
+    }
+  }
+  .btn-lampeggiante {
+    animation: lampeggio-stampa 0.9s infinite ease-in-out !important;
+    pointer-events: none;
+    cursor: wait !important;
+  }
+
   @media (max-width: 960px) {
     .layout { flex-direction: column-reverse; }
     .col-right { width: 100%; position: static; }
@@ -58,7 +77,7 @@
   <div class="col-left card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <h2 style="margin:0;">📋 Elenco Ultimi Ordini (Shopify + TikTok)</h2>
-      <button class="btn-sync" onclick="avvia('aggiorna')">🔄 Aggiorna Elenco & Tracking</button>
+      <button class="btn-sync" data-btn-id="sync" onclick="avvia('aggiorna', this)">🔄 Aggiorna Elenco & Tracking</button>
     </div>
     <div id="statoSync" style="font-size:13px; color:#666; margin-top:6px;"></div>
     <div id="listaOrdini" style="margin-top:10px; overflow-x:auto;">Caricamento elenco ordini...</div>
@@ -68,7 +87,7 @@
     <h2 style="text-align:center;">📦 Controllo & Stampe</h2>
     <div id="msg" class="msg"></div>
 
-    <button class="btn-main" onclick="avvia('nuovi')">
+    <button class="btn-main" data-btn-id="nuovi" onclick="avvia('nuovi', this)">
       🚀 Elabora Nuovi Ordini <span id="badgeNuovi" class="count-pill">0</span><br>
       <span id="dettaglioNuovi" style="font-size:13px; font-weight:normal;">(Shopify + TikTok: LDV + DDT)</span>
     </button>
@@ -77,10 +96,10 @@
 
     <label style="font-size:16px;"><b>Singolo Ordine (Shopify o TikTok):</b></label>
     <input type="text" id="ordine" placeholder="Es. 1030 oppure 577008503584843657">
-    <button class="btn-sub" onclick="avviaSingolo('')">⚡ Evadi e Stampa Tutto</button>
+    <button class="btn-sub" data-btn-id="singolo_tutto" onclick="avviaSingolo('', this)">⚡ Evadi e Stampa Tutto</button>
     <div style="display:flex; gap:8px;">
-      <button class="btn-ldv" style="padding:12px; font-size:14px;" onclick="avviaSingolo('ldv_')">🏷️ Solo Etichetta</button>
-      <button class="btn-bolla" style="padding:12px; font-size:14px;" onclick="avviaSingolo('bolla_')">📄 Solo Bolla</button>
+      <button class="btn-ldv" data-btn-id="singolo_ldv" style="padding:12px; font-size:14px;" onclick="avviaSingolo('ldv_', this)">🏷️ Solo Etichetta</button>
+      <button class="btn-bolla" data-btn-id="singolo_bolla" style="padding:12px; font-size:14px;" onclick="avviaSingolo('bolla_', this)">📄 Solo Bolla</button>
     </div>
 
     <details id="cfgBox">
@@ -96,6 +115,7 @@
 let ordiniCache = [];
 let ultimoSha = "";
 let pollingTimer = null;
+let bottoniAttivi = new Set();
 
 document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
@@ -117,12 +137,35 @@ function mostra(testo, tipo) {
   m.style.display = "block";
 }
 
-function avviaSingolo(prefisso) {
-  const num = document.getElementById("ordine").value.trim().replace("#", "");
-  if (!num) return mostra("Inserisci un numero d'ordine!", "err");
-  avvia(prefisso + num);
+function attivaLampeggio(btn) {
+  if (!btn) return;
+  const id = btn.getAttribute("data-btn-id");
+  if (id) bottoniAttivi.add(id);
+  if (!btn.dataset.origHtml) {
+    btn.dataset.origHtml = btn.innerHTML;
+  }
+  btn.classList.add("btn-lampeggiante");
+  if (btn.classList.contains("btn-row")) {
+    btn.innerHTML = "⏳ Stampa...";
+  }
 }
 
+function fermaTuttiILampeggi() {
+  bottoniAttivi.clear();
+  document.querySelectorAll(".btn-lampeggiante").forEach(btn => {
+    btn.classList.remove("btn-lampeggiante");
+    if (btn.dataset.origHtml) {
+      btn.innerHTML = btn.dataset.origHtml;
+      delete btn.dataset.origHtml;
+    }
+  });
+}
+
+function avviaSingolo(prefisso, btn) {
+  const num = document.getElementById("ordine").value.trim().replace("#", "");
+  if (!num) return mostra("Inserisci un numero d'ordine!", "err");
+  avvia(prefisso + num, btn);
+}
 function aggiornaContatoreNuovi(ordini) {
   const daFare = (ordini || []).filter(o => !o.ldv_creata && !o.evaso && !o.rimborsato && o.stato_pagamento !== "refunded");
   const shopCount = daFare.filter(o => (o.canale || "").toLowerCase() !== "tiktok").length;
@@ -161,14 +204,24 @@ function renderizzaTabella(ordini) {
     if (rimborsato) {
       azioniHtml = `<button class="btn-row" disabled style="opacity:.55;cursor:not-allowed;">Non da evadere</button>`;
     } else if (pronto) {
+      const idLdv = `row_ldv_${o.id}`;
+      const idBolla = `row_bolla_${o.id}`;
+      const lampLdv = bottoniAttivi.has(idLdv);
+      const lampBolla = bottoniAttivi.has(idBolla);
+
       azioniHtml = `<div class="btn-group">
-        <button class="btn-row btn-ldv" onclick="avvia('ldv_${o.id}')">🏷️ Etichetta</button>
-        <button class="btn-row btn-bolla" onclick="avvia('bolla_${o.id}')">📄 Bolla</button>
+        <button class="btn-row btn-ldv ${lampLdv ? 'btn-lampeggiante' : ''}" data-btn-id="${idLdv}" data-orig-html="🏷️ Etichetta" onclick="avvia('ldv_${o.id}', this)">${lampLdv ? '⏳ Stampa...' : '🏷️ Etichetta'}</button>
+        <button class="btn-row btn-bolla ${lampBolla ? 'btn-lampeggiante' : ''}" data-btn-id="${idBolla}" data-orig-html="📄 Bolla" onclick="avvia('bolla_${o.id}', this)">${lampBolla ? '⏳ Stampa...' : '📄 Bolla'}</button>
       </div>`;
     } else {
+      const idEvadi = `row_evadi_${o.id}`;
+      const idBolla = `row_bolla_${o.id}`;
+      const lampEvadi = bottoniAttivi.has(idEvadi);
+      const lampBolla = bottoniAttivi.has(idBolla);
+
       azioniHtml = `<div class="btn-group">
-        <button class="btn-row" onclick="avvia('${o.id}')">⚡ Evadi</button>
-        <button class="btn-row btn-bolla" onclick="avvia('bolla_${o.id}')">📄 Bolla</button>
+        <button class="btn-row ${lampEvadi ? 'btn-lampeggiante' : ''}" data-btn-id="${idEvadi}" data-orig-html="⚡ Evadi" onclick="avvia('${o.id}', this)">${lampEvadi ? '⏳ Stampa...' : '⚡ Evadi'}</button>
+        <button class="btn-row btn-bolla ${lampBolla ? 'btn-lampeggiante' : ''}" data-btn-id="${idBolla}" data-orig-html="📄 Bolla" onclick="avvia('bolla_${o.id}', this)">${lampBolla ? '⏳ Stampa...' : '📄 Bolla'}</button>
       </div>`;
     }
 
@@ -192,7 +245,7 @@ async function caricaElenco() {
 
   if (token) {
     try {
-      const apiRes = await fetch(`https://api.github.com/repos/${repo}/contents/stato_ordini.json?t=${Date.now()}`, {
+      const apiRes = await fetch(`https://github.com{repo}/contents/stato_ordini.json?t=${Date.now()}`, {
         headers: {
           "Authorization": `Bearer ${token}`,
           "Accept": "application/vnd.github+json"
@@ -229,25 +282,63 @@ async function caricaElenco() {
   return false;
 }
 
-function avviaPollingAutomatico() {
+async function controllaRunnerCompletato(token, repo, timestampAvvio) {
+  try {
+    const res = await fetch(`https://github.com{repo}/actions/workflows/pannello.yml/runs?per_page=3&t=${Date.now()}`, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json"
+      },
+      cache: "no-store"
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const runs = data.workflow_runs || [];
+    const runCorrispondente = runs.find(r => new Date(r.created_at).getTime() >= (timestampAvvio - 10000));
+    if (runCorrispondente && runCorrispondente.status === "completed") {
+      return runCorrispondente.conclusion || "completed";
+    }
+  } catch (e) {
+    console.warn("Errore controllo stato runner:", e);
+  }
+  return false;
+}
+
+function avviaPollingAutomatico(timestampAvvio) {
   if (pollingTimer) clearInterval(pollingTimer);
   let tentativi = 0;
-  const maxTentativi = 24;
+  const maxTentativi = 30;
+  const token = localStorage.getItem("gh_token");
+  const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
+
   pollingTimer = setInterval(async () => {
     tentativi++;
-    const aggiornato = await caricaElenco();
-    if (aggiornato) {
+    const [aggiornato, statoRunner] = await Promise.all([
+      caricaElenco(),
+      controllaRunnerCompletato(token, repo, timestampAvvio)
+    ]);
+
+    if (statoRunner || aggiornato) {
       clearInterval(pollingTimer);
       pollingTimer = null;
-      mostra("✅ Elenco ordini aggiornato automaticamente!", "ok");
+      await caricaElenco();
+      fermaTuttiILampeggi();
+
+      if (statoRunner === "failure" || statoRunner === "cancelled") {
+        mostra("❌ Il runner ha terminato con un errore. Controlla GitHub Actions.", "err");
+      } else {
+        mostra("✅ Operazione completata!", "ok");
+      }
     } else if (tentativi >= maxTentativi) {
       clearInterval(pollingTimer);
       pollingTimer = null;
+      fermaTuttiILampeggi();
+      mostra("⚠️ Tempo di attesa scaduto. Controlla lo stato su GitHub.", "warn");
     }
   }, 4000);
 }
 
-async function avvia(comando) {
+async function avvia(comando, btn) {
   const token = localStorage.getItem("gh_token");
   const repo = localStorage.getItem("gh_repo") || "Progetto-pilota/Spedisco.io";
   if (!token) {
@@ -263,8 +354,10 @@ async function avvia(comando) {
     }
   }
 
-  const apiUrl = `https://api.github.com/repos/${repo}/actions/workflows/pannello.yml/dispatches`;
-  mostra("⏳ Comando inviato al runner! Aggiornamento automatico attivo...", "ok");
+  attivaLampeggio(btn);
+  const timestampAvvio = Date.now();
+  const apiUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
+  mostra("⏳ Comando inviato al runner! Stampa in corso...", "ok");
 
   try {
     const res = await fetch(apiUrl, {
@@ -281,12 +374,14 @@ async function avvia(comando) {
     });
 
     if (res.status === 204) {
-      avviaPollingAutomatico();
+      avviaPollingAutomatico(timestampAvvio);
     } else {
+      fermaTuttiILampeggi();
       const errData = await res.json().catch(() => ({}));
       mostra(`❌ Errore GitHub (${res.status}): ${errData.message || "Controlla Token e nome Repository"}`, "err");
     }
   } catch (e) {
+    fermaTuttiILampeggi();
     mostra("❌ Errore di rete durante l'invio del comando.", "err");
   }
 }
