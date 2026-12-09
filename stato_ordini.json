@@ -3,26 +3,24 @@
     {
       "id": "577008108115368453",
       "canale": "TikTok",
-      "cliente": "Oggi alle ore 09:41:34",
-      "data": "Da spedire",
-      "totale": "10,99 €",
+      "cliente": "577008108115368453",
+      "data": "09/12 08:41",
+      "totale": "",
       "evaso": false,
       "ldv_creata": false,
       "da_spedire": true,
-      "stato_tiktok": "Da spedire",
       "tracking": "",
       "corriere": ""
     },
     {
       "id": "577008167963695885",
       "canale": "TikTok",
-      "cliente": "Oggi alle ore 11:50:45",
-      "data": "Da spedire",
-      "totale": "54,50 €",
+      "cliente": "577008167963695885",
+      "data": "09/12 10:50",
+      "totale": "",
       "evaso": false,
       "ldv_creata": false,
       "da_spedire": true,
-      "stato_tiktok": "Da spedire",
       "tracking": "",
       "corriere": ""
     },
@@ -744,6 +742,19 @@
       "ldv_creata": true,
       "da_spedire": false,
       "tracking": "CK664305985",
+      "corriere": ""
+    },
+    {
+      "id": "576976805497445365",
+      "canale": "TikTok",
+      "cliente": "marrouquina._.00",
+      "data": "01/11/2026 10:20",
+      "totale": "3,50 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "Completati",
+      "tracking": "",
       "corriere": ""
     },
     {
