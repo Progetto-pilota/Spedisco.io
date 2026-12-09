@@ -30,10 +30,11 @@
       "cliente": "Oggi alle ore 15:43:09",
       "data": "Da spedire",
       "totale": "10,99 €",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
+      "evaso": false,
+      "ldv_creata": false,
+      "da_spedire": true,
       "stato_tiktok": "Da spedire",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -47,6 +48,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664331155",
       "corriere": ""
     },
@@ -60,6 +62,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664324192",
       "corriere": ""
     },
@@ -73,6 +76,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664324190",
       "corriere": ""
     },
@@ -86,6 +90,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664324189",
       "corriere": ""
     },
@@ -99,6 +104,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -112,6 +118,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -125,6 +132,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "MARINELLA",
       "corriere": ""
     },
@@ -138,6 +146,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664306006",
       "corriere": ""
     },
@@ -151,6 +160,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "GNEL01663234",
       "corriere": ""
     },
@@ -164,6 +174,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664305998",
       "corriere": ""
     },
@@ -177,6 +188,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664305984",
       "corriere": ""
     },
@@ -190,6 +202,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664305978",
       "corriere": ""
     },
@@ -203,6 +216,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664286440",
       "corriere": ""
     },
@@ -216,6 +230,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664286439",
       "corriere": ""
     },
@@ -229,6 +244,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664275782",
       "corriere": ""
     },
@@ -242,6 +258,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664274780",
       "corriere": ""
     },
@@ -255,6 +272,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -268,6 +286,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664274779",
       "corriere": ""
     },
@@ -307,6 +326,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "GNEL01445267",
       "corriere": ""
     },
@@ -320,6 +340,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663980383",
       "corriere": ""
     },
@@ -333,6 +354,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663971613",
       "corriere": ""
     },
@@ -346,6 +368,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663964729",
       "corriere": ""
     },
@@ -359,6 +382,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -372,6 +396,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663955373",
       "corriere": ""
     },
@@ -385,6 +410,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663955371",
       "corriere": ""
     },
@@ -398,6 +424,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "GNEL01418622",
       "corriere": ""
     },
@@ -411,6 +438,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -424,6 +452,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663934213",
       "corriere": ""
     },
@@ -437,6 +466,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663934209",
       "corriere": ""
     },
@@ -450,6 +480,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -463,6 +494,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -476,6 +508,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK663934046",
       "corriere": ""
     },
@@ -489,6 +522,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -502,6 +536,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -515,6 +550,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -528,6 +564,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -541,6 +578,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
@@ -619,12 +657,14 @@
     {
       "id": "577006390547487459",
       "canale": "TikTok",
-      "cliente": "577006390547487459",
-      "data": "06/12 22:58",
-      "totale": "",
+      "cliente": "Domenica 23:58:36",
+      "data": "15/12/2026 23:59",
+      "totale": "3,49 €",
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
+      "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664306002",
       "corriere": ""
     },
@@ -679,12 +719,14 @@
     {
       "id": "577005935672858784",
       "canale": "TikTok",
-      "cliente": "577005935672858784",
-      "data": "06/12 13:45",
-      "totale": "",
+      "cliente": "Domenica 14:45:23",
+      "data": "15/12/2026 23:59",
+      "totale": "2,49 €",
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
+      "stato_tiktok": "Spediti",
+      "fonte_stato": "TikTok Seller",
       "tracking": "CK664305985",
       "corriere": ""
     },
@@ -698,6 +740,7 @@
       "ldv_creata": true,
       "da_spedire": false,
       "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": ""
     },
