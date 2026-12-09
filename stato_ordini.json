@@ -22,7 +22,7 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "tracking": "",
+      "tracking": "CK664331155",
       "corriere": ""
     },
     {
@@ -780,7 +780,7 @@
       "cliente": "Chiara Ribechini",
       "data": "2026-12-09",
       "totale": "56.00 EUR",
-      "ldv_creata": false,
+      "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
