@@ -120,6 +120,7 @@ async function caricaElenco() {
     }
     let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato LDV & Tracking</th><th>Azione</th></tr>";
     for (const o of ordiniCache) {
+      const rimborsato = o.rimborsato || o.stato_pagamento === "refunded";
       const pronto = o.ldv_creata || o.evaso;
       const srcBadge = (o.canale || "").toLowerCase() === "tiktok"
         ? `<span class="src-tt">TikTok</span>`
@@ -127,15 +128,17 @@ async function caricaElenco() {
       const trkHtml = o.tracking
         ? `<br><div class="trk-box">🚚 ${o.corriere ? o.corriere + ": " : ""}<b>${o.tracking}</b> <a href="#" onclick="navigator.clipboard.writeText('${o.tracking}'); mostra('📋 Tracking ${o.tracking} copiato!', 'ok'); return false;" title="Copia tracking" style="margin-left:6px; text-decoration:none;">📋</a></div>`
         : "";
-      const badge = pronto
-        ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${trkHtml}`
-        : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
-      const btnLabel = pronto ? "🖨️ Ristampa" : "⚡ Evadi";
+      const badge = rimborsato
+        ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">↩️ Rimborsato — non da evadere</span>`
+        : pronto
+          ? `<span class="badge b-ok">✅ Ordine già evaso (LDV OK)</span>${trkHtml}`
+          : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
+      const btnLabel = rimborsato ? "Non da evadere" : (pronto ? "🖨️ Ristampa" : "⚡ Evadi");
       html += `<tr>
         <td><b style="font-size:17px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:14px;">${o.data || ""}</span></td>
         <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:15px;">${o.totale || ""}</span></td>
         <td>${badge}</td>
-        <td><button class="btn-row" onclick="avvia('${o.id}')">${btnLabel}</button></td>
+        <td><button class="btn-row" onclick="if(rimborsato) return false; avvia('${o.id}')" ${rimborsato ? 'disabled style="opacity:.55;cursor:not-allowed;"' : ''}>${btnLabel}</button></td>
       </tr>`;
     }
     html += "</table>";
