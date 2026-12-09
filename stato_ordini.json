@@ -52,12 +52,13 @@
     {
       "id": "577008108115368453",
       "canale": "TikTok",
-      "cliente": "577008108115368453",
-      "data": "09/12 08:41",
-      "totale": "",
+      "cliente": "Oggi alle ore 09:41:34",
+      "data": "16/12/2026 23:59",
+      "totale": "10,99 €",
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
+      "stato_tiktok": "Spediti",
       "tracking": "CK664331155",
       "corriere": ""
     },
