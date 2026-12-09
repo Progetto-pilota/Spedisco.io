@@ -532,54 +532,112 @@ def elabora_spedizioni(orders_shopify, target_singolo=None):
         evadi_ordine_shopify(o["id"], trk, corr)
 
     return tiktok_elaborati
-def leggi_da_spedire_tiktok_seller(page):
-    da_spedire_tt = []
-    try:
-        page.goto("https://seller-it.tiktok.com", wait_until="domcontentloaded", timeout=25000)
+def leggi_ordini_tiktok_seller(page):
+    """
+    Legge le schede Da spedire, Spediti e Completati del Seller Center.
+    Le categorie evase vengono importate come gia' evase: non saranno rilanciate
+    dal comando di elaborazione ordini.
+    """
+    ordini = {}
+    schede = [
+        ("to_ship", "Da spedire", "https://seller-it.tiktok.com/order?order_status%5B%5D=1&selected_sort=1&tab=to_ship", False),
+        ("shipped", "Spediti", "https://seller-it.tiktok.com/order?selected_sort=6&tab=shipped", True),
+        ("completed", "Completati", "https://seller-it.tiktok.com/order?selected_sort=6&tab=completed", True),
+    ]
+
+    for tab, stato_label, url in schede:
         try:
-            page.wait_for_selector(r"text=/57\d{12,}/", timeout=15000)
-            page.wait_for_timeout(1500)
-        except Exception:
-            page.wait_for_timeout(5000)
+            print(f"[TIKTOK SELLER] Lettura scheda: {stato_label}")
+            page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(3500)
 
-        if "login" in page.url:
-            print("[TIKTOK SELLER] Sessione non loggata nel Seller Center.")
-            return []
+            if "login" in page.url.lower():
+                print("[TIKTOK SELLER] Sessione non autenticata nel Seller Center.")
+                break
 
-        voce_ordini = page.get_by_text(re.compile(r"^(Ordini|Orders)$", re.I)).first
-        if voce_ordini.count() > 0:
-            voce_ordini.click()
-            page.wait_for_timeout(3000)
-        body_txt = page.locator("body").inner_text()
-        for m in re.finditer(r"\b(57\d{12,20})\b", body_txt):
-            cid = m.group(1)
-            if any(o["id"] == cid for o in da_spedire_tt):
-                continue
+            firme_pagina = set()
+            for numero_pagina in range(1, 61):
+                page.wait_for_timeout(1200)
+                righe = page.locator("tr")
+                trovati_pagina = set()
 
-            blocco = body_txt[m.end():m.end() + 300]
-            linee = [l.strip() for l in blocco.split("\n") if l.strip()]
-            cliente = linee[1] if len(linee) > 1 else ""
+                for idx in range(righe.count()):
+                    riga = righe.nth(idx)
+                    testo = riga.inner_text().strip()
+                    match = re.search(r"\\b(57\\d{12,20})\\b", testo)
+                    if not match:
+                        continue
 
-            m_tot = re.search(r"(\d+[.,]\d{2}\s*€)", blocco)
-            totale = m_tot.group(1) if m_tot else ""
+                    cid = match.group(1)
+                    trovati_pagina.add(cid)
+                    linee = [x.strip() for x in testo.split("\\n") if x.strip()]
+                    data_match = re.search(r"\\b\\d{2}/\\d{2}/\\d{4}(?:\\s+\\d{2}:\\d{2})?\\b", testo)
+                    totale_match = re.search(r"\\d+[.,]\\d{2}\\s*€", testo)
+                    trk = ""
+                    for candidato in re.findall(r"\\b[A-Z0-9]{8,25}\\b", testo):
+                        if candidato != cid and not re.fullmatch(r"\\d{8,}", candidato):
+                            trk = candidato
+                            break
 
-            metodo = "Piattaforma" if "tramite piattaforma" in blocco.lower() else "Venditore"
-            da_spedire_tt.append({
-                "id": cid,
-                "canale": "TikTok",
-                "cliente": f"{cliente} ({metodo})" if cliente else f"Cliente TikTok ({metodo})",
-                "data": "Da spedire",
-                "totale": totale,
-                "evaso": False,
-                "ldv_creata": False,
-                "da_spedire": True,
-                "tracking": "",
-                "corriere": "",
-            })
-        print(f"[TIKTOK SELLER] Trovati {len(da_spedire_tt)} ordini in 'In attesa di spedizione'")
-    except Exception as e:
-        print(f"[TIKTOK SELLER] Errore lettura Da spedire: {e}")
-    return da_spedire_tt
+                    cliente = "Cliente TikTok"
+                    for linea in linee:
+                        if linea == cid or linea.lower() in ("live", "1 articolo", "2 articoli"):
+                            continue
+                        if re.search(r"\\d{2}/\\d{2}/\\d{4}", linea):
+                            continue
+                        if "articol" in linea.lower() or "in transito" in linea.lower() or "completato" in linea.lower() or "attesa di spedizione" in linea.lower():
+                            continue
+                        if len(linea) > 2:
+                            cliente = linea
+                            break
+
+                    if trk:
+                        salva_tracking_locale(cid, trk, "")
+                    trk_locale, corr_locale = leggi_tracking_locale(cid)
+                    trk = trk or trk_locale
+
+                    ordini[cid] = {
+                        "id": cid,
+                        "canale": "TikTok",
+                        "cliente": cliente,
+                        "data": data_match.group(0) if data_match else stato_label,
+                        "totale": totale_match.group(0) if totale_match else "",
+                        "evaso": bool(stato_label != "Da spedire" or trk),
+                        "ldv_creata": bool(stato_label != "Da spedire" or trk),
+                        "da_spedire": bool(stato_label == "Da spedire" and not trk),
+                        "stato_tiktok": stato_label,
+                        "tracking": trk,
+                        "corriere": corr_locale,
+                    }
+
+                firma = tuple(sorted(trovati_pagina))
+                if not firma or firma in firme_pagina:
+                    break
+                firme_pagina.add(firma)
+
+                # Passa alla pagina successiva quando il controllo e' disponibile.
+                prossimo = page.locator(
+                    'button[aria-label*="next" i], button[title*="next" i], '
+                    'button[aria-label*="successiva" i], button[title*="successiva" i], '
+                    'a[aria-label*="next" i], a[aria-label*="successiva" i]'
+                ).last
+                if prossimo.count() == 0:
+                    prossimo = page.get_by_role("button", name=re.compile(r"^(>|›|»|→|Avanti|Next)$", re.I)).last
+                if prossimo.count() == 0:
+                    break
+                try:
+                    if prossimo.is_disabled() or prossimo.get_attribute("aria-disabled") == "true":
+                        break
+                    prossimo.click(timeout=4000)
+                    page.wait_for_timeout(1400)
+                except Exception:
+                    break
+
+            print(f"[TIKTOK SELLER] {stato_label}: {len([o for o in ordini.values() if o.get('stato_tiktok') == stato_label])} ordini letti.")
+        except Exception as e:
+            print(f"[TIKTOK SELLER] Errore nella scheda {stato_label}: {e}")
+
+    return list(ordini.values())
 
 
 def sincronizza_dashboard_web(orders_shopify):
@@ -609,7 +667,7 @@ def sincronizza_dashboard_web(orders_shopify):
                         visti_tt.add(info["id"])
                         lista_tt.append(info)
 
-            for ord_seller in leggi_da_spedire_tiktok_seller(page):
+            for ord_seller in leggi_ordini_tiktok_seller(page):
                 if ord_seller["id"] not in visti_tt:
                     visti_tt.add(ord_seller["id"])
                     lista_tt.append(ord_seller)
