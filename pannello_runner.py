@@ -545,7 +545,7 @@ def leggi_ordini_tiktok_seller(page):
         ("completed", "Completati", "https://seller-it.tiktok.com/order?selected_sort=6&tab=completed", True),
     ]
 
-    for tab, stato_label, url in schede:
+    for tab, stato_label, url, gia_evaso in schede:
         try:
             print(f"[TIKTOK SELLER] Lettura scheda: {stato_label}")
             page.goto(url, wait_until="domcontentloaded", timeout=30000)
