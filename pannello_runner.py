@@ -564,18 +564,18 @@ def leggi_ordini_tiktok_seller(page):
                 for idx in range(righe.count()):
                     riga = righe.nth(idx)
                     testo = riga.inner_text().strip()
-                    match = re.search(r"\\b(57\\d{12,20})\\b", testo)
+                    match = re.search(r"\b(57\d{12,20})\b", testo)
                     if not match:
                         continue
 
                     cid = match.group(1)
                     trovati_pagina.add(cid)
-                    linee = [x.strip() for x in testo.split("\\n") if x.strip()]
-                    data_match = re.search(r"\\b\\d{2}/\\d{2}/\\d{4}(?:\\s+\\d{2}:\\d{2})?\\b", testo)
-                    totale_match = re.search(r"\\d+[.,]\\d{2}\\s*€", testo)
+                    linee = [x.strip() for x in testo.split("\n") if x.strip()]
+                    data_match = re.search(r"\b\d{2}/\d{2}/\d{4}(?:\s+\d{2}:\d{2})?\b", testo)
+                    totale_match = re.search(r"\d+[.,]\d{2}\s*€", testo)
                     trk = ""
-                    for candidato in re.findall(r"\\b[A-Z0-9]{8,25}\\b", testo):
-                        if candidato != cid and not re.fullmatch(r"\\d{8,}", candidato):
+                    for candidato in re.findall(r"\b[A-Z0-9]{8,25}\b", testo):
+                        if candidato != cid and not re.fullmatch(r"\d{8,}", candidato):
                             trk = candidato
                             break
 
@@ -583,7 +583,7 @@ def leggi_ordini_tiktok_seller(page):
                     for linea in linee:
                         if linea == cid or linea.lower() in ("live", "1 articolo", "2 articoli"):
                             continue
-                        if re.search(r"\\d{2}/\\d{2}/\\d{4}", linea):
+                        if re.search(r"\d{2}/\d{2}/\d{4}", linea):
                             continue
                         if "articol" in linea.lower() or "in transito" in linea.lower() or "completato" in linea.lower() or "attesa di spedizione" in linea.lower():
                             continue
