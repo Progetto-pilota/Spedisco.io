@@ -392,11 +392,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "GNEL0169473F",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577008844278569512",
@@ -409,11 +409,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664340260",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577008842453850707",
@@ -426,11 +426,96 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "GNEL0169472C",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
+    },
+    {
+      "id": "577008811182037197",
+      "canale": "TikTok",
+      "cliente": "Oggi alle ore 08:12:51",
+      "data": "Oggi alle ore 08:12:51",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "1,49 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "In transito",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664338866",
+      "corriere": "",
+      "stato_verifica": "non_verificato"
+    },
+    {
+      "id": "577008656561707797",
+      "canale": "TikTok",
+      "cliente": "Mercoledì 23:05:13",
+      "data": "Mercoledì 23:05:13",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "10,99 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "In transito",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664338864",
+      "corriere": "",
+      "stato_verifica": "non_verificato"
+    },
+    {
+      "id": "577008644981103246",
+      "canale": "TikTok",
+      "cliente": "Mercoledì 22:51:41",
+      "data": "Mercoledì 22:51:41",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "10,99 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "In transito",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664338863",
+      "corriere": "",
+      "stato_verifica": "non_verificato"
+    },
+    {
+      "id": "577008450487818838",
+      "canale": "TikTok",
+      "cliente": "Mercoledì 19:44:16",
+      "data": "Mercoledì 19:44:16",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "19,49 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "In transito",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664338862",
+      "corriere": "",
+      "stato_verifica": "non_verificato"
+    },
+    {
+      "id": "577008167963695885",
+      "canale": "TikTok",
+      "cliente": "Mercoledì 11:50:45",
+      "data": "Mercoledì 11:50:45",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "54,50 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "In transito",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK664331156",
+      "corriere": "",
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577008108115368453",
@@ -443,11 +528,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664331155",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577007920557889682",
@@ -460,11 +545,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664324192",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577007812782889137",
@@ -477,11 +562,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664324190",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577007538940975223",
@@ -528,11 +613,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664317617",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577006998746274700",
@@ -545,11 +630,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577006789634136247",
@@ -562,11 +647,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577006810200054266",
@@ -596,11 +681,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664315632",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577006725281650807",
@@ -613,11 +698,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664316045",
       "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     },
     {
       "id": "577006720517183519",
@@ -630,96 +715,11 @@
       "evaso": true,
       "ldv_creata": true,
       "da_spedire": false,
-      "stato_tiktok": "Spediti",
+      "stato_tiktok": "In transito",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664316043",
       "corriere": "",
-      "stato_verifica": "verificato"
-    },
-    {
-      "id": "577006658415074007",
-      "canale": "TikTok",
-      "cliente": "Lunedì 12:55:48",
-      "data": "Lunedì 12:55:48",
-      "paese_destinazione": "Italia",
-      "destinazione_italia": true,
-      "totale": "2,49 €",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
-      "stato_tiktok": "Spediti",
-      "fonte_stato": "TikTok Seller",
-      "tracking": "CK664316042",
-      "corriere": "",
-      "stato_verifica": "verificato"
-    },
-    {
-      "id": "577006503564843657",
-      "canale": "TikTok",
-      "cliente": "Lunedì 08:56:58",
-      "data": "Lunedì 08:56:58",
-      "paese_destinazione": "Italia",
-      "destinazione_italia": true,
-      "totale": "23,99 €",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
-      "stato_tiktok": "Spediti",
-      "fonte_stato": "TikTok Seller",
-      "tracking": "CK664306008",
-      "corriere": "",
-      "stato_verifica": "verificato"
-    },
-    {
-      "id": "577006531809155500",
-      "canale": "TikTok",
-      "cliente": "Lunedì 08:42:38",
-      "data": "Lunedì 08:42:38",
-      "paese_destinazione": "Italia",
-      "destinazione_italia": true,
-      "totale": "1,99 €",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
-      "stato_tiktok": "Spediti",
-      "fonte_stato": "TikTok Seller",
-      "tracking": "CK664306006",
-      "corriere": "",
-      "stato_verifica": "verificato"
-    },
-    {
-      "id": "577006503622187765",
-      "canale": "TikTok",
-      "cliente": "Lunedì 07:00:48",
-      "data": "Lunedì 07:00:48",
-      "paese_destinazione": "Italia",
-      "destinazione_italia": true,
-      "totale": "",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
-      "stato_tiktok": "Spediti",
-      "fonte_stato": "TikTok Seller",
-      "tracking": "GNEL01663234",
-      "corriere": "",
-      "stato_verifica": "verificato"
-    },
-    {
-      "id": "577006390547487459",
-      "canale": "TikTok",
-      "cliente": "Domenica 23:58:36",
-      "data": "Domenica 23:58:36",
-      "paese_destinazione": "Italia",
-      "destinazione_italia": true,
-      "totale": "3,49 €",
-      "evaso": true,
-      "ldv_creata": true,
-      "da_spedire": false,
-      "stato_tiktok": "Spediti",
-      "fonte_stato": "TikTok Seller",
-      "tracking": "CK664306002",
-      "corriere": "",
-      "stato_verifica": "verificato"
+      "stato_verifica": "non_verificato"
     }
   ],
   "tiktok_seller_sync_ok": true
