@@ -382,6 +382,23 @@
       "stato_verifica": "verificato"
     },
     {
+      "id": "577009034021214304",
+      "canale": "TikTok",
+      "cliente": "Oggi alle ore 14:54:21",
+      "data": "Oggi alle ore 14:54:21",
+      "paese_destinazione": "Italia",
+      "destinazione_italia": true,
+      "totale": "10,99 €",
+      "evaso": false,
+      "ldv_creata": false,
+      "da_spedire": true,
+      "stato_tiktok": "Da spedire",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "",
+      "corriere": "",
+      "stato_verifica": "verificato"
+    },
+    {
       "id": "577008108115368453",
       "canale": "TikTok",
       "cliente": "Mercoledì 09:41:34",
