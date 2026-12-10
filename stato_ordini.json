@@ -125,19 +125,6 @@
       "corriere": ""
     },
     {
-      "id": "1037",
-      "canale": "Shopify",
-      "cliente": "Silvia Sciurba",
-      "data": "2026-12-10",
-      "totale": "12.50 EUR",
-      "ldv_creata": false,
-      "evaso": false,
-      "rimborsato": false,
-      "stato_pagamento": "authorized",
-      "tracking": "",
-      "corriere": ""
-    },
-    {
       "id": "577007522367772938",
       "canale": "TikTok",
       "cliente": "Martedì 15:12:35",
@@ -877,6 +864,33 @@
       "stato_tiktok": "Spediti",
       "fonte_stato": "TikTok Seller",
       "tracking": "CK664305981",
+      "corriere": ""
+    },
+    {
+      "id": "576975958794082310",
+      "canale": "TikTok",
+      "cliente": "alessiaborgese6",
+      "data": "30/10/2026 18:23",
+      "totale": "22,99 €",
+      "evaso": true,
+      "ldv_creata": true,
+      "da_spedire": false,
+      "stato_tiktok": "Completati",
+      "fonte_stato": "TikTok Seller",
+      "tracking": "CK663933052",
+      "corriere": ""
+    },
+    {
+      "id": "1037",
+      "canale": "Shopify",
+      "cliente": "Silvia Sciurba",
+      "data": "2026-12-10",
+      "totale": "12.50 EUR",
+      "ldv_creata": true,
+      "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
       "corriere": ""
     },
     {
