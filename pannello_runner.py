@@ -889,6 +889,24 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 # Se Seller Center non espone aria-colindex sulle celle,
                 # usa la posizione individuata leggendo le intestazioni.
                 indice = indici.get(nome)
+                if indice is None and nome == "stato":
+                    # La colonna Stato di Seller Center in alcune versioni non
+                    # espone un'intestazione leggibile. È comunque la cella
+                    # immediatamente successiva ad Articoli e precedente a
+                    # Spedisci a. La leggiamo come testo semplice, senza
+                    # controllare o confrontare il contenuto.
+                    indice_articoli = indici.get("articoli")
+                    indice_paese = indici.get("paese")
+                    candidati = []
+                    if indice_articoli is not None:
+                        candidati.append(indice_articoli + 1)
+                    if indice_paese is not None:
+                        candidati.append(indice_paese - 1)
+                    for candidato in candidati:
+                        if 0 <= candidato < celle.count():
+                            valore = celle.nth(candidato).inner_text().strip()
+                            if valore:
+                                return valore
                 if indice is not None and indice < celle.count():
                     return celle.nth(indice).inner_text().strip()
                 return ""
