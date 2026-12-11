@@ -866,24 +866,16 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             celle = riga.locator('td, [role="cell"], [role="gridcell"]')
 
             def leggi_cella(nome):
-                # Preferisce aria-colindex, se TikTok lo espone; altrimenti
-                # usa l'indice ricavato dall'intestazione della tabella.
-                aria_idx = aria_indici.get(nome)
-                if aria_idx is not None:
-                    loc = riga.locator(
-                        f'[role="cell"][aria-colindex="{aria_idx}"], '
-                        f'[role="gridcell"][aria-colindex="{aria_idx}"]'
-                    ).first
-                    if loc.count():
-                        return loc.inner_text().strip()
-                indice = indici.get(nome)
-                if indice is not None and indice < celle.count():
-                    return celle.nth(indice).inner_text().strip()
-                # Colonne Seller Center: Ordine, Cliente, Articoli,
-                # Stato dell'ordine, Spedisci a.
+                # Seller Center espone talvolta aria-colindex con indici
+                # appartenenti a una griglia interna, non alla riga visibile.
+                # Per evitare di leggere "1 articolo" come stato, usiamo
+                # prima la posizione reale delle celle della riga.
                 fallback = {"ordine": 0, "cliente": 1, "articoli": 2, "stato": 3, "paese": 4}.get(nome)
                 if fallback is not None and fallback < celle.count():
                     return celle.nth(fallback).inner_text().strip()
+                indice = indici.get(nome)
+                if indice is not None and indice < celle.count():
+                    return celle.nth(indice).inner_text().strip()
                 return ""
 
             cliente_raw = leggi_cella("cliente")
@@ -896,6 +888,12 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             articoli = next((x.strip() for x in articoli_raw.splitlines() if x.strip()), "")
             stato = next((x.strip() for x in stato_raw.splitlines() if x.strip()), "")
             paese = next((x.strip() for x in paese_raw.splitlines() if x.strip()), "")
+
+            # Controllo anti-slittamento colonne: "1 articolo" / "2 articoli"
+            # è il contenuto della colonna Articoli, mai uno stato ordine.
+            if re.fullmatch(r"\d+\s+articol[oi]", stato, flags=re.IGNORECASE):
+                print(f"[TIKTOK SELLER] Colonna stato non valida per {cid}: {stato!r}; riga saltata per evitare dati falsi.")
+                continue
 
             if not cliente or not articoli or not stato or not paese:
                 print(
