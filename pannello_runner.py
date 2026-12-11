@@ -866,13 +866,26 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             celle = riga.locator('td, [role="cell"], [role="gridcell"]')
 
             def leggi_cella(nome):
-                # Seller Center espone talvolta aria-colindex con indici
-                # appartenenti a una griglia interna, non alla riga visibile.
-                # Per evitare di leggere "1 articolo" come stato, usiamo
-                # prima la posizione reale delle celle della riga.
-                fallback = {"ordine": 0, "cliente": 1, "articoli": 2, "stato": 3, "paese": 4}.get(nome)
-                if fallback is not None and fallback < celle.count():
-                    return celle.nth(fallback).inner_text().strip()
+                # Abbina prima l'indice aria-colindex dell'intestazione alla
+                # cella della stessa colonna. Il numero di colonna della griglia
+                # può non coincidere con la posizione fisica della cella.
+                aria_target = aria_indici.get(nome)
+                if aria_target is not None:
+                    try:
+                        cella_aria = riga.locator(
+                            f'td[aria-colindex="{aria_target}"], '
+                            f'[role="cell"][aria-colindex="{aria_target}"], '
+                            f'[role="gridcell"][aria-colindex="{aria_target}"]'
+                        ).first
+                        if cella_aria.count():
+                            valore = cella_aria.inner_text().strip()
+                            if valore:
+                                return valore
+                    except Exception:
+                        pass
+
+                # Se Seller Center non espone aria-colindex sulle celle,
+                # usa la posizione individuata leggendo le intestazioni.
                 indice = indici.get(nome)
                 if indice is not None and indice < celle.count():
                     return celle.nth(indice).inner_text().strip()
