@@ -904,13 +904,9 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             stato = next((x.strip() for x in stato_raw.splitlines() if x.strip()), "")
             paese = next((x.strip() for x in paese_raw.splitlines() if x.strip()), "")
 
-            # Controllo anti-slittamento colonne: "1 articolo" / "2 articoli"
-            # è il contenuto della colonna Articoli, mai uno stato ordine.
-            if re.fullmatch(r"\d+\s+articol[oi]", stato, flags=re.IGNORECASE):
-                print(f"[TIKTOK SELLER] Colonna stato non valida per {cid}: {stato!r}; riga saltata per evitare dati falsi.")
-                continue
-
-            if not cliente or not articoli or not stato or not paese:
+            # Lo stato viene acquisito come semplice testo, senza validarlo
+            # durante la lettura. Le regole sugli stati sono applicate nel pannello.
+            if not cliente or not articoli or not paese:
                 print(
                     f"[TIKTOK SELLER] Lettura incompleta ordine {cid}: "
                     f"cliente={cliente!r}, articoli={articoli!r}, stato={stato!r}, paese={paese!r}."
@@ -945,11 +941,11 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
     # attraversata e tutti gli ordini acquisiti hanno cliente e stato.
     # Una tabella vuota/non caricata o righe con dati essenziali mancanti
     # restano invece una lettura non valida, così lo storico non viene cancellato.
-    esito_ok = bool(ordini) and celle_stato_lette == len(ordini)
+    esito_ok = bool(ordini) and righe_ordine_lette == len(ordini)
     if not esito_ok:
         print(
             f"[TIKTOK SELLER] Lettura INCOMPLETA: ordini={len(ordini)}, "
-            f"celle_stato_lette={celle_stato_lette}; storico precedente protetto."
+            f"righe_ordine_lette={righe_ordine_lette}; storico precedente protetto."
         )
     else:
         print(

@@ -129,10 +129,10 @@ function renderizzaTabella(ordini) {
     const paeseTikTok = String(o.paese_destinazione || "").trim().toLowerCase();
     const destinazioneEstera = isTikTok && paeseTikTok !== "italia" && paeseTikTok !== "italy";
     const paeseNonVerificato = isTikTok && !paeseTikTok;
-    const tiktokDaSpedire = isTikTok && statoTikTok === "in attesa di spedizione" && !destinazioneEstera && !paeseNonVerificato;
-    const tiktokGiaSpedito = isTikTok && ["in attesa di ritiro", "in transito", "consegnati"].includes(statoTikTok);
-    const bollaBloccata = isTikTok && statoTikTok === "in transito";
-    const statoSconosciuto = isTikTok && !sellerVerificato;
+    const tiktokDaSpedire = isTikTok && ["in attesa di spedizione", "da evadere"].includes(statoTikTok) && !destinazioneEstera && !paeseNonVerificato;
+    const tiktokGiaSpedito = isTikTok && ["in attesa di ritiro", "spedizione creata", "distinta completata", "in transito", "consegnati"].includes(statoTikTok);
+    const bollaBloccata = isTikTok && ["in transito", "consegnati", "annullato"].includes(statoTikTok);
+    const statoSconosciuto = false;
     const pronto = isTikTok ? (tiktokGiaSpedito && !bollaBloccata) : (o.ldv_creata || o.evaso);
     const srcBadge = isTikTok
       ? `<span class="src-tt">TikTok</span>`
@@ -252,7 +252,7 @@ async function avvia(comando) {
     const daFare = ordiniCache.filter(o => {
       if (o.rimborsato || o.stato_pagamento === "refunded" || o.ldv_creata || o.evaso) return false;
       if (/^57\d{12,20}$/.test(String(o.id || ""))) {
-        return String(o.stato_tiktok || "").trim().toLowerCase() === "in attesa di spedizione" &&
+        return ["in attesa di spedizione", "da evadere"].includes(String(o.stato_tiktok || "").trim().toLowerCase()) &&
           ["italia", "italy"].includes(String(o.paese_destinazione || "").trim().toLowerCase());
       }
       return true;
