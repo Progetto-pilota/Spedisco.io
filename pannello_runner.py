@@ -298,53 +298,39 @@ def stampa_ddt_tiktok_seller(page, context, cid):
         except Exception as e:
             print(f"[TIKTOK SELLER] Ricerca ordine {cid} non riuscita: {e}")
 
-    # Individua il testo dell'ID e risale nella struttura HTML fino al contenitore
-    # più vicino che contiene la checkbox della stessa riga. Esclude la checkbox
-    # generale dell'intestazione della tabella.
+    # Individua la riga HTML esatta dell'ordine. TikTok usa una tabella con
+    # checkbox PrimeVue: la checkbox della riga è nel primo td, dentro
+    # label.p-checkbox. Non usare la checkbox dell'intestazione.
     id_text = page.get_by_text(str(cid), exact=True).last
     if id_text.count() == 0 or not id_text.is_visible():
         print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella lista Tutti.")
         return False
 
     try:
-        # 1) Spunta la checkbox a sinistra dell'ordine, nella sua riga.
-        contenitore_riga = id_text
-        check = None
-        for livello in range(1, 13):
-            contenitore_riga = contenitore_riga.locator("xpath=..")
-            candidati = contenitore_riga.locator(
-                'input[type="checkbox"], [role="checkbox"], [aria-checked="true"], [aria-checked="false"]'
-            )
-            for idx in range(candidati.count()):
-                candidato = candidati.nth(idx)
-                try:
-                    if candidato.is_visible():
-                        check = candidato
-                        break
-                except Exception:
-                    continue
-            if check is not None:
-                break
+        riga = id_text.locator("xpath=ancestor::tr[1]")
+        if riga.count() == 0:
+            raise RuntimeError("Riga tabella dell'ordine non individuata")
 
-        if check is None:
-            # Alcuni componenti usano una label come area cliccabile della checkbox.
-            contenitore_riga = id_text.locator("xpath=../../..")
-            candidati = contenitore_riga.locator('label:has(input[type="checkbox"])')
-            if candidati.count():
-                check = candidati.first
+        # Struttura rilevata nel DOM: tr > td iniziale > label.p-checkbox
+        checkbox_label = riga.locator("td:first-child label.p-checkbox").first
+        if checkbox_label.count() == 0:
+            # Fallback circoscritto alla stessa riga, mai all'intera tabella.
+            checkbox_label = riga.locator("label.p-checkbox:has(input[type='checkbox'])").first
+        if checkbox_label.count() == 0:
+            raise RuntimeError("Checkbox PrimeVue non trovata nel primo campo della riga")
 
-        if check is None:
-            raise RuntimeError("Checkbox della riga ordine non individuata accanto all'ID")
+        checkbox_input = checkbox_label.locator("input[type='checkbox']").first
+        if checkbox_input.count() and checkbox_input.is_checked():
+            print(f"[TIKTOK SELLER] Checkbox della riga {cid} era già selezionata.")
+        else:
+            # Click sul label/area grafica visibile: l'input può essere nascosto.
+            checkbox_label.click(force=True)
+            page.wait_for_timeout(300)
+            if checkbox_input.count() and not checkbox_input.is_checked():
+                checkbox_label.locator(".p-checkbox-box, .p-checkbox-mask").first.click(force=True)
 
-        try:
-            if check.get_attribute("type") == "checkbox":
-                if not check.is_checked():
-                    check.check(force=True)
-            else:
-                if check.get_attribute("aria-checked") != "true":
-                    check.click(force=True)
-        except Exception:
-            check.click(force=True)
+        if checkbox_input.count() and not checkbox_input.is_checked():
+            raise RuntimeError("Click eseguito ma checkbox non risulta selezionata")
         page.wait_for_timeout(900)
         print(f"[TIKTOK SELLER] Checkbox della riga {cid} selezionata.")
 
