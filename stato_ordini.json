@@ -377,7 +377,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -394,7 +394,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -411,7 +411,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -428,7 +428,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -445,7 +445,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -462,7 +462,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -479,7 +479,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -496,7 +496,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -513,7 +513,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -530,7 +530,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -547,7 +547,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -564,7 +564,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -581,7 +581,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -598,7 +598,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -615,7 +615,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -632,7 +632,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -649,7 +649,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -666,7 +666,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -683,7 +683,7 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     },
@@ -700,10 +700,10 @@
       "da_spedire": false,
       "stato_tiktok": "Annullato",
       "fonte_stato": "TikTok Seller",
-      "stato_verifica": "verificato",
+      "stato_verifica": "non_verificato",
       "tracking": "",
       "corriere": ""
     }
   ],
-  "tiktok_seller_sync_ok": true
+  "tiktok_seller_sync_ok": false
 }
