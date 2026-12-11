@@ -429,44 +429,32 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             page.wait_for_timeout(1500)
             preview = page
 
-        # 5) Il viewer PDF di Chrome non espone sempre la sua toolbar al DOM
-        # di Playwright. Fare quindi un click reale sul pulsante Stampa in alto
-        # a destra, usando le coordinate relative allo schermo Windows.
+        # 5) Non simulare il click sulla toolbar PDF: scaricare il PDF
+        # dall'URL firmato già aperto nel viewer e inviarlo direttamente
+        # alla Samsung tramite la funzione di stampa esistente.
         preview.bring_to_front()
-        preview.wait_for_timeout(1800)
+        preview.wait_for_timeout(700)
+        pdf_url = preview.url
+        if not pdf_url.lower().startswith(("http://", "https://")):
+            raise RuntimeError(f"URL del PDF TikTok non valido: {pdf_url}")
 
-        try:
-            if os.name != "nt":
-                raise RuntimeError("Il click fisico sulla toolbar richiede Windows")
-            user32 = ctypes.windll.user32
-            larghezza = user32.GetSystemMetrics(0)
-            altezza = user32.GetSystemMetrics(1)
+        risposta_pdf = context.request.get(pdf_url, timeout=30000)
+        if not risposta_pdf.ok:
+            raise RuntimeError(f"Download anteprima PDF fallito: HTTP {risposta_pdf.status}")
 
-            # Nello screenshot operativo il tasto Stampa del viewer PDF è
-            # circa all'82,8% della larghezza e al 9,3% dell'altezza schermo.
-            x_stampa = int(larghezza * 0.828)
-            y_stampa = int(altezza * 0.093)
+        contenuto_pdf = risposta_pdf.body()
+        if len(contenuto_pdf) <= 500 or not contenuto_pdf.startswith(b"%PDF-"):
+            raise RuntimeError("Il contenuto scaricato dall'anteprima TikTok non è un PDF valido")
 
-            # Porta in primo piano la finestra Chrome/Edge e clicca davvero
-            # l'icona della stampante nella barra superiore del PDF.
-            hwnd = user32.FindWindowW("Chrome_WidgetWin_1", None)
-            if hwnd:
-                user32.SetForegroundWindow(hwnd)
-            preview.wait_for_timeout(500)
-            user32.SetCursorPos(x_stampa, y_stampa)
-            user32.mouse_event(0x0002, 0, 0, 0, 0)  # left button down
-            user32.mouse_event(0x0004, 0, 0, 0, 0)  # left button up
+        with open(ddt_pdf, "wb") as file_pdf:
+            file_pdf.write(contenuto_pdf)
 
-            print(f"[TIKTOK SELLER] CLICK REALE sull'icona STAMPA PDF in alto a destra: x={x_stampa}, y={y_stampa}, schermo={larghezza}x{altezza}.")
-        except Exception as e:
-            # Fallback da tastiera soltanto se il click fisico non è eseguibile.
-            try:
-                preview.bring_to_front()
-                preview.keyboard.press("Control+p")
-                print(f"[TIKTOK SELLER] Click toolbar non eseguito ({e}); inviato Ctrl+P come fallback.")
-            except Exception as e2:
-                raise RuntimeError(f"Impossibile premere Stampa nell'anteprima PDF: {e2}")
+        # is_ldv=False seleziona esclusivamente la Samsung M2020.
+        # La funzione LDV/Xprinter non viene modificata né richiamata.
+        if not stampa_pdf(ddt_pdf, is_ldv=False):
+            raise RuntimeError("SumatraPDF non è riuscito a inviare la bolla alla Samsung M2020")
 
+        print(f"[TIKTOK SELLER] Bolla TikTok {cid} scaricata dall'anteprima e inviata direttamente alla Samsung M2020.")
         page.wait_for_timeout(1200)
         print(f"[TIKTOK SELLER] Conferma stampa inviata per la bolla TikTok {cid}; verificare uscita fisica dalla stampante.")
         return True
