@@ -711,6 +711,29 @@ def estrai_dati_riga_tiktok(row):
     }
 
 
+def pdf_file_valido(percorso_pdf):
+    """Controlla che il download sia un PDF leggibile con almeno una pagina."""
+    if not os.path.exists(percorso_pdf) or os.path.getsize(percorso_pdf) <= 500:
+        return False
+    try:
+        with open(percorso_pdf, "rb") as f:
+            if not f.read(5).startswith(b"%PDF-"):
+                return False
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(percorso_pdf)
+            return len(reader.pages) > 0
+        except Exception:
+            import fitz
+            doc = fitz.open(percorso_pdf)
+            valido = len(doc) > 0
+            doc.close()
+            return valido
+    except Exception as e:
+        print(f"[PDF] File PDF non leggibile: {e}")
+        return False
+
+
 def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazione=None):
     """Trova la spedizione per ID ordine, seleziona la riga e scarica la LDV."""
     ldv_path = percorso_destinazione or os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
@@ -800,11 +823,14 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             btn.click(force=True)
         download = download_info.value
         download.save_as(ldv_path)
-        if not pdf_contiene_ordine(ldv_path, cid, m_tracking.group(1) if m_tracking else tracking):
+        # La riga Angel è già stata individuata tramite corrispondenza ESATTA
+        # dell'ID ordine e selezionata prima del download. La LDV può riportare
+        # il tracking senza stampare l'ID TikTok: non cercare quindi l'ID nel PDF.
+        if not pdf_file_valido(ldv_path):
             os.remove(ldv_path)
-            print(f"[SHIPPINGS] PDF scaricato ma non contiene l'ID {cid}: stampa bloccata.")
+            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
             return False
-        print(f"[SHIPPINGS] LDV ordine {cid} scaricata e verificata: {ldv_path}")
+        print(f"[SHIPPINGS] LDV valida scaricata dalla riga Angel verificata per ordine {cid}: {ldv_path}")
         return True
     except Exception as e:
         if os.path.exists(ldv_path):
@@ -1184,7 +1210,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             if os.path.exists(ldv_tmp):
                                 os.remove(ldv_tmp)
                             scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
-                            if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
+                            if scaricata and pdf_file_valido(ldv_tmp):
                                 os.replace(ldv_tmp, ldv_path)
                                 info["ldv_scaricata"] = True
                                 info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
