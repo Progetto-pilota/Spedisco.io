@@ -369,64 +369,98 @@ def stampa_ddt_tiktok_seller(page, context, cid):
         azione.click(force=True)
         page.wait_for_timeout(1200)
 
-        # 3) TikTok apre il Packing List PDF in una nuova scheda Chrome.
-        # Non chiudere quella scheda e non usare INVIO sulla UI del browser:
-        # scarichiamo il PDF tramite la sessione autenticata e lo inviamo
-        # direttamente alla Samsung con SumatraPDF in formato A6.
+        # 3) Seleziona ESCLUSIVAMENTE la checkbox "Bolla di accompagnamento (A6)".
+        # La dicitura A6 da sola non è una checkbox: occorre agire sul controllo
+        # PrimeVue associato alla riga del documento e verificarne lo stato.
+        contenitore = page.locator('[role="dialog"]').last
+        if contenitore.count() == 0 or not contenitore.is_visible():
+            contenitore = page.locator("body")
+
+        testo_bolla = contenitore.get_by_text(
+            re.compile(r"Bolla di accompagnamento\s*\(\s*A6\s*\)", re.I)
+        ).last
+        if testo_bolla.count() == 0:
+            raise RuntimeError("Voce 'Bolla di accompagnamento (A6)' non trovata")
+
+        etichetta_a6 = testo_bolla.locator("xpath=ancestor::label[1]")
+        if etichetta_a6.count() == 0:
+            # Alcune versioni del pannello non racchiudono il testo in label:
+            # risaliamo al contenitore più vicino che contiene una checkbox.
+            etichetta_a6 = testo_bolla.locator(
+                "xpath=ancestor::*[.//input[@type='checkbox']][1]"
+            )
+        checkbox_a6 = etichetta_a6.locator("input[type='checkbox']").first
+        if etichetta_a6.count() == 0 or checkbox_a6.count() == 0:
+            raise RuntimeError("Checkbox della Bolla di accompagnamento A6 non individuata")
+
+        if not checkbox_a6.is_checked():
+            area_spunta = etichetta_a6.locator(
+                ".p-checkbox-box, .p-checkbox-mask, input[type='checkbox']"
+            ).first
+            area_spunta.click(force=True)
+            page.wait_for_timeout(350)
+        if not checkbox_a6.is_checked():
+            raise RuntimeError("Checkbox Bolla di accompagnamento (A6) non risulta selezionata")
+        print(f"[TIKTOK SELLER] Checkbox Bolla di accompagnamento (A6) selezionata per {cid}.")
+        page.wait_for_timeout(300)
+
+        # 4) Primo tasto Stampa nella finestra TikTok: apre la pagina/anteprima.
+        btn = contenitore.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            btn = page.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            raise RuntimeError("Pulsante Stampa del documento non trovato")
         try:
-            with context.expect_page(timeout=20000) as nuova:
-                btn = page.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
-                if btn.count() == 0:
-                    btn = page.get_by_text(re.compile(r"^Stampa$", re.I)).last
-                if btn.count() == 0:
-                    raise RuntimeError("Pulsante Stampa del documento non trovato")
+            with context.expect_page(timeout=15000) as nuova:
                 btn.click(force=True)
-            pdf_page = nuova.value
-        except Exception as e:
-            raise RuntimeError(f"TikTok non ha aperto la scheda Packing List PDF: {e}")
+            preview = nuova.value
+        except Exception:
+            # In alcuni account l'anteprima si apre nella stessa scheda.
+            btn.click(force=True)
+            page.wait_for_timeout(1500)
+            preview = page
 
+        # 5) L'anteprima di stampa di Chrome/Edge e' una UI nativa del browser:
+        # Playwright non la espone come DOM. Prima tentiamo il pulsante HTML,
+        # se presente; altrimenti inviamo INVIO alla finestra browser in primo piano,
+        # che nella preview standard conferma il pulsante Stampa gia' focalizzato.
         try:
-            pdf_page.wait_for_load_state("domcontentloaded", timeout=20000)
+            preview.wait_for_load_state("domcontentloaded", timeout=15000)
+        except Exception:
+            # chrome://print e alcune anteprime PDF non espongono un normale load state.
+            pass
+        page.wait_for_timeout(1800)
+        cliccato = False
+        try:
+            preview_btn = preview.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+            if preview_btn.count() and preview_btn.is_visible():
+                preview_btn.click(force=True, timeout=3000)
+                cliccato = True
+                print(f"[TIKTOK SELLER] Pulsante Stampa dell'anteprima web premuto per {cid}.")
         except Exception:
             pass
-        pdf_page.wait_for_timeout(1200)
-        pdf_url = pdf_page.url
-        if not pdf_url or not pdf_url.lower().startswith(("http://", "https://")):
-            raise RuntimeError(f"URL del Packing List non valido: {pdf_url!r}")
 
-        risposta_pdf = pdf_page.request.get(pdf_url, timeout=30000)
-        if not risposta_pdf.ok:
-            raise RuntimeError(f"Download Packing List fallito: HTTP {risposta_pdf.status}")
-        contenuto_pdf = risposta_pdf.body()
-        if not contenuto_pdf.startswith(b"%PDF-") or len(contenuto_pdf) <= 500:
-            raise RuntimeError("La scheda TikTok non ha restituito un PDF valido")
+        if not cliccato:
+            try:
+                hwnd = ctypes.windll.user32.GetForegroundWindow()
+                buffer = ctypes.create_unicode_buffer(512)
+                ctypes.windll.user32.GetWindowTextW(hwnd, buffer, 512)
+                titolo = buffer.value or ""
+                # Non inviare tasti a finestre estranee: deve essere in primo piano
+                # il browser che sta mostrando Seller Center/anteprima.
+                if not any(x in titolo.lower() for x in ("chrome", "google chrome", "microsoft edge", "seller center", "tiktok")):
+                    raise RuntimeError(f"Finestra attiva non riconosciuta ({titolo!r}); INVIO non inviato")
+                VK_RETURN = 0x0D
+                KEYEVENTF_KEYUP = 0x0002
+                ctypes.windll.user32.keybd_event(VK_RETURN, 0, 0, 0)
+                time.sleep(0.15)
+                ctypes.windll.user32.keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, 0)
+                print(f"[TIKTOK SELLER] INVIO inviato alla preview nativa per confermare Stampa {cid} (finestra: {titolo}).")
+            except Exception as e:
+                raise RuntimeError(f"Anteprima aperta ma conferma finale Stampa non eseguita: {e}")
 
-        ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
-        with open(ddt_pdf, "wb") as f:
-            f.write(contenuto_pdf)
-        if not pdf_contiene_ordine(ddt_pdf, cid):
-            raise RuntimeError(f"Il Packing List scaricato non contiene l'ID ordine {cid}")
-
-        stampante_samsung = risolvi_nome_stampante(is_ldv=False)
-        print(f"[TIKTOK SELLER] Packing List acquisito per {cid}; invio alla Samsung '{stampante_samsung}' in A6.")
-        comando = [
-            SUMATRA_PATH,
-            "-print-to", stampante_samsung,
-            "-print-settings", "paper=A6,fit",
-            "-silent",
-            ddt_pdf,
-        ]
-        risultato = subprocess.run(comando, check=False, timeout=60)
-        if risultato.returncode != 0:
-            raise RuntimeError(f"SumatraPDF stampa TikTok fallita: codice {risultato.returncode}")
-
-        print(f"[TIKTOK SELLER] Comando di stampa Packing List {cid} inviato alla Samsung in A6.")
-        try:
-            pdf_page.close()
-        except Exception:
-            pass
-        page.wait_for_timeout(700)
-        print(f"[TIKTOK SELLER] Bolla TikTok {cid} inviata alla Samsung; verificare uscita fisica.")
+        page.wait_for_timeout(1200)
+        print(f"[TIKTOK SELLER] Conferma stampa inviata per la bolla TikTok {cid}; verificare uscita fisica dalla stampante.")
         return True
     except Exception as e:
         if os.path.exists(ddt_tmp):
