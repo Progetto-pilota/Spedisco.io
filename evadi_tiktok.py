@@ -16,9 +16,8 @@ def main(order_id=None):
         ids = {
             str(o.get("id")) for o in leggi_dashboard().get("orders", [])
             if str(o.get("id", "")).startswith("57")
-            and len(str(o.get("id", ""))) >= 14
             and str(o.get("stato_tiktok", "")).strip().casefold() == "in attesa di spedizione"
-            and str(o.get("paese_destinazione", "")).strip().casefold() in {"italia", "italy", "it", "italia (it)"}
+            and str(o.get("paese_destinazione", "")).strip().casefold() in ("italia", "italy")
         }
     if not ids:
         print("[TIKTOK] Nessun ordine verificato e idoneo da evadere.")

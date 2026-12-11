@@ -18,26 +18,17 @@ def leggi_dashboard():
         timeout=20,
     )
     r.raise_for_status()
-    contenuto = base64.b64decode(r.json().get("content", "")).decode("utf-8")
-    return json.loads(contenuto)
-
-
-def _is_tiktok_id(value):
-    value = str(value).replace("#", "").strip()
-    return value.startswith("57") and len(value) >= 14
-
-
-def _paese_italia(value):
-    paese = str(value or "").strip().casefold()
-    return paese in {"italia", "italy", "it", "italia (it)"}
+    contenuto = base64.b64decode(r.json().get("content", "")).decode("utf-8-sig").strip()
+    # Gestisce il file appena creato ma ancora vuoto.
+    return json.loads(contenuto) if contenuto else {"orders": []}
 
 
 def trova_ordine_dashboard(order_id, canale):
     canale = canale.casefold()
     for ordine in leggi_dashboard().get("orders", []):
-        stesso_id = str(ordine.get("id", "")).replace("#", "") == str(order_id).replace("#", "")
-        canale_ordine = "tiktok" if _is_tiktok_id(ordine.get("id", "")) else "shopify"
-        if stesso_id and canale_ordine == canale:
+        oid = str(ordine.get("id", "")).replace("#", "")
+        is_tiktok = oid.startswith("57")
+        if oid == str(order_id).replace("#", "") and ((canale == "tiktok" and is_tiktok) or (canale == "shopify" and not is_tiktok)):
             return ordine
     return None
 
@@ -47,8 +38,8 @@ def verifica_tiktok_evadibile(order_id):
     if not ordine:
         raise RuntimeError(f"Ordine TikTok {order_id} assente dalla lista aggiornata")
     stato = str(ordine.get("stato_tiktok", "")).strip().casefold()
-    verificato = bool(stato and ordine.get("paese_destinazione"))
-    if not verificato or stato != "in attesa di spedizione" or not _paese_italia(ordine.get("paese_destinazione")):
+    paese = str(ordine.get("paese_destinazione", "")).strip().casefold()
+    if stato != "in attesa di spedizione" or paese not in ("italia", "italy"):
         raise RuntimeError(f"Ordine TikTok {order_id} non autorizzato all'evasione: stato={stato or 'non verificato'}, destinazione={ordine.get('paese_destinazione', 'non rilevata')}")
     return ordine
 
@@ -62,8 +53,6 @@ def verifica_tiktok_ristampabile(order_id):
         raise RuntimeError(f"Ristampa bloccata: ordine TikTok {order_id} annullato")
     if stato == "in transito":
         raise RuntimeError(f"Ristampa bolla bloccata: ordine TikTok {order_id} già in transito")
-    if not stato:
-        raise RuntimeError(f"Ristampa bloccata: stato TikTok {order_id} non disponibile")
     return ordine
 
 
