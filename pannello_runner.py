@@ -395,22 +395,47 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             page.wait_for_timeout(1500)
             preview = page
 
-        # 5) Nella pagina di anteprima premere Stampa. Se il browser genera un PDF,
-        # lo salviamo anche nell'archivio per mantenere la traccia del documento.
-        preview.wait_for_load_state("domcontentloaded", timeout=15000)
-        page.wait_for_timeout(800)
+        # 5) L'anteprima di stampa di Chrome/Edge e' una UI nativa del browser:
+        # Playwright non la espone come DOM. Prima tentiamo il pulsante HTML,
+        # se presente; altrimenti inviamo INVIO alla finestra browser in primo piano,
+        # che nella preview standard conferma il pulsante Stampa gia' focalizzato.
+        try:
+            preview.wait_for_load_state("domcontentloaded", timeout=15000)
+        except Exception:
+            # chrome://print e alcune anteprime PDF non espongono un normale load state.
+            pass
+        page.wait_for_timeout(1800)
+        cliccato = False
         try:
             preview_btn = preview.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
             if preview_btn.count() and preview_btn.is_visible():
-                preview_btn.click(force=True)
-                print(f"[TIKTOK SELLER] Confermato il pulsante Stampa nell'anteprima per {cid}.")
-            else:
-                # La preview PDF nativa del browser può non esporre controlli DOM.
-                print(f"[TIKTOK SELLER] Anteprima aperta per {cid}; controlli nativi del browser.")
-        except Exception as e:
-            print(f"[TIKTOK SELLER] Anteprima aperta; stampa finale non automatizzabile via pagina: {e}")
+                preview_btn.click(force=True, timeout=3000)
+                cliccato = True
+                print(f"[TIKTOK SELLER] Pulsante Stampa dell'anteprima web premuto per {cid}.")
+        except Exception:
+            pass
 
-        print(f"[TIKTOK SELLER] Flusso stampa documento avviato per ordine {cid} (selezione + A6 + anteprima).")
+        if not cliccato:
+            try:
+                hwnd = ctypes.windll.user32.GetForegroundWindow()
+                buffer = ctypes.create_unicode_buffer(512)
+                ctypes.windll.user32.GetWindowTextW(hwnd, buffer, 512)
+                titolo = buffer.value or ""
+                # Non inviare tasti a finestre estranee: deve essere in primo piano
+                # il browser che sta mostrando Seller Center/anteprima.
+                if not any(x in titolo.lower() for x in ("chrome", "google chrome", "microsoft edge", "seller center", "tiktok")):
+                    raise RuntimeError(f"Finestra attiva non riconosciuta ({titolo!r}); INVIO non inviato")
+                VK_RETURN = 0x0D
+                KEYEVENTF_KEYUP = 0x0002
+                ctypes.windll.user32.keybd_event(VK_RETURN, 0, 0, 0)
+                time.sleep(0.15)
+                ctypes.windll.user32.keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, 0)
+                print(f"[TIKTOK SELLER] INVIO inviato alla preview nativa per confermare Stampa {cid} (finestra: {titolo}).")
+            except Exception as e:
+                raise RuntimeError(f"Anteprima aperta ma conferma finale Stampa non eseguita: {e}")
+
+        page.wait_for_timeout(1200)
+        print(f"[TIKTOK SELLER] Conferma stampa inviata per la bolla TikTok {cid}; verificare uscita fisica dalla stampante.")
         return True
     except Exception as e:
         if os.path.exists(ddt_tmp):
