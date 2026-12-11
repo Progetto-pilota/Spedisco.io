@@ -863,7 +863,11 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             if cid in ordini:
                 continue
 
-            celle = riga.locator('td, [role="cell"], [role="gridcell"]')
+            # Evita il selettore combinato td + role=cell: in Seller Center
+            # spesso la stessa cella soddisfa entrambi e viene contata due volte,
+            # spostando gli indici (in particolare quello dello Stato).
+            celle_role = riga.locator('[role="cell"], [role="gridcell"]')
+            celle = celle_role if celle_role.count() else riga.locator('td')
 
             def leggi_cella(nome):
                 # Abbina prima l'indice aria-colindex dell'intestazione alla
@@ -872,11 +876,9 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 aria_target = aria_indici.get(nome)
                 if aria_target is not None:
                     try:
-                        cella_aria = riga.locator(
-                            f'td[aria-colindex="{aria_target}"], '
-                            f'[role="cell"][aria-colindex="{aria_target}"], '
-                            f'[role="gridcell"][aria-colindex="{aria_target}"]'
-                        ).first
+                        # Cerca l'indice ARIA solo nel tipo di cella scelto
+                        # sopra, così la stessa cella non viene duplicata.
+                        cella_aria = celle.locator(f'[aria-colindex="{aria_target}"]').first
                         if cella_aria.count():
                             valore = cella_aria.inner_text().strip()
                             if valore:
