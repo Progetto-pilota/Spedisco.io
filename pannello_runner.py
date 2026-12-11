@@ -232,19 +232,25 @@ def pdf_contiene_ordine(percorso_pdf, cid, riferimento_alternativo=""):
             if not f.read(5).startswith(b"%PDF-"):
                 return False
         testo = ""
+        errori_lettura = []
+        # Prima prova con pypdf, poi con PyMuPDF (modulo Python: fitz).
         try:
             from pypdf import PdfReader
             reader = PdfReader(percorso_pdf)
             testo = "\n".join((pagina.extract_text() or "") for pagina in reader.pages)
-        except Exception:
+        except Exception as e:
+            errori_lettura.append(f"pypdf: {e}")
+        if not testo.strip():
             try:
                 import fitz
                 doc = fitz.open(percorso_pdf)
                 testo = "\n".join(p.get_text() for p in doc)
                 doc.close()
             except Exception as e:
-                print(f"[PDF] Impossibile leggere il testo del PDF {percorso_pdf}: {e}")
-                return False
+                errori_lettura.append(f"PyMuPDF: {e}")
+        if not testo.strip():
+            print(f"[PDF] Impossibile estrarre testo dal PDF {percorso_pdf}. {'; '.join(errori_lettura)}")
+            return False
         solo_cifre = re.sub(r"\D", "", testo)
         if str(cid) in solo_cifre:
             return True
