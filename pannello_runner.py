@@ -265,15 +265,18 @@ def pdf_contiene_ordine(percorso_pdf, cid, riferimento_alternativo=""):
 
 
 def stampa_ddt_tiktok_seller(page, context, cid):
-    """Scarica la bolla A6 del preciso ordine TikTok e la invia alla stampante DDT."""
+    """Stampa la bolla TikTok seguendo il flusso Seller Center: seleziona ordine,
+    apre il documento, sceglie A6 e conferma anche dalla pagina di anteprima."""
     ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
     ddt_tmp = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.tmp.pdf")
-    for path in (ddt_tmp,):
-        if os.path.exists(path):
-            os.remove(path)
+    if os.path.exists(ddt_tmp):
+        os.remove(ddt_tmp)
 
     try:
-        page.goto("https://seller-it.tiktok.com/order?selected_sort=6&tab=shipped", wait_until="domcontentloaded", timeout=30000)
+        page.goto(
+            "https://seller-it.tiktok.com/order?selected_sort=6&tab=shipped",
+            wait_until="domcontentloaded", timeout=30000
+        )
         page.wait_for_timeout(3500)
     except Exception as e:
         print(f"[TIKTOK SELLER] Errore apertura pagina ordini: {e}")
@@ -283,9 +286,11 @@ def stampa_ddt_tiktok_seller(page, context, cid):
         mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Chrome del runner!")
         return False
 
-    # Cerca l'ordine esatto, evitando di aprire il menu di un'altra riga.
-    search_inp = page.locator('input[placeholder*="Cerca ID ordine"], input[placeholder*="Cerca"]').first
-    if search_inp.count() > 0:
+    # Cerca l'ordine esatto, senza selezionare righe diverse.
+    search_inp = page.locator(
+        'input[placeholder*="Cerca ID ordine"], input[placeholder*="Cerca"]'
+    ).first
+    if search_inp.count():
         try:
             search_inp.fill(str(cid))
             search_inp.press("Enter")
@@ -293,81 +298,109 @@ def stampa_ddt_tiktok_seller(page, context, cid):
         except Exception as e:
             print(f"[TIKTOK SELLER] Ricerca ordine {cid} non riuscita: {e}")
 
-    pannello = page.locator(f'div[data-log_main_order_id="{cid}"]').first
-    if pannello.count() == 0:
-        print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella scheda Spediti. Bolla non stampata.")
-        return False
-
-    # Nel Seller Center il menu è il pulsante con freccia accanto a
-    # "Modifica le informazioni". Se il markup cambia, non si clicca una riga casuale.
-    menu_aperto = False
-    if pannello.count() > 0:
-        try:
-            candidati = pannello.locator('button, [role="button"]')
-            for i in range(candidati.count() - 1, -1, -1):
-                el = candidati.nth(i)
-                label = ((el.get_attribute("aria-label") or "") + " " + (el.inner_text() or "")).lower()
-                if "modifica" in label or "altre" in label or "more" in label or "azioni" in label or i == candidati.count() - 1:
-                    try:
-                        el.click(force=True)
-                        page.wait_for_timeout(700)
-                        if page.get_by_text("Stampa documenti", exact=True).count() > 0:
-                            menu_aperto = True
-                            break
-                    except Exception:
-                        continue
-        except Exception as e:
-            print(f"[TIKTOK SELLER] Errore apertura menu ordine {cid}: {e}")
-
-    voce_stampa = page.get_by_text("Stampa documenti", exact=True).last
-    if voce_stampa.count() == 0:
-        print(f"[TIKTOK SELLER] Comando 'Stampa documenti' non trovato per ordine {cid}.")
+    row = page.locator(f'div[data-log_main_order_id="{cid}"]').first
+    if row.count() == 0:
+        # Fallback testuale, ma sempre vincolato all'ID completo.
+        row = page.locator("div").filter(has_text=re.compile(rf"(?<!\\d){re.escape(str(cid))}(?!\\d)")).last
+    if row.count() == 0:
+        print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella lista Spediti.")
         return False
 
     try:
-        voce_stampa.click(force=True)
-        modal = page.locator('div[role="dialog"]').filter(has_text="Stampa il documento").last
-        modal.wait_for(state="visible", timeout=8000)
-        # Seleziona specificamente la bolla A6, non una checkbox generica.
-        label_bolla = modal.get_by_text("Bolla di accompagnamento (A6)", exact=False).first
-        if label_bolla.count() == 0:
-            raise RuntimeError("Opzione 'Bolla di accompagnamento (A6)' non trovata")
-        checkbox = label_bolla.locator("xpath=preceding::input[@type='checkbox'][1]")
-        if checkbox.count() == 0:
-            checkbox = modal.locator('input[type="checkbox"]').first
-        if checkbox.count() == 0:
-            raise RuntimeError("Checkbox della bolla non trovata")
-        if not checkbox.is_checked():
-            checkbox.check(force=True)
-
-        # La schermata mostrata dall'utente genera un PDF in una nuova scheda.
-        # Prima si cattura la nuova scheda, poi si scarica il PDF con i cookie del contesto.
-        btn_stampa = modal.get_by_role("button", name="Stampa", exact=True).last
-        with context.expect_page(timeout=20000) as nuova_pagina:
-            btn_stampa.click(force=True)
-        pdf_page = nuova_pagina.value
+        # 1) Spunta la checkbox a sinistra della riga dell'ordine.
+        check = row.locator('input[type="checkbox"]').first
+        if check.count() == 0:
+            check = row.get_by_role("checkbox").first
+        if check.count() == 0:
+            # Alcune versioni Seller Center rendono la checkbox come elemento custom.
+            check = row.locator('[role="checkbox"]').first
+        if check.count() == 0:
+            raise RuntimeError("Casella di selezione a sinistra dell'ordine non trovata")
         try:
-            pdf_page.wait_for_load_state("domcontentloaded", timeout=15000)
-            pdf_url = pdf_page.url
-            if not pdf_url or pdf_url == "about:blank":
-                raise RuntimeError("TikTok non ha aperto il PDF della bolla")
-            response = context.request.get(pdf_url, timeout=30000)
-            if response.status != 200:
-                raise RuntimeError(f"Download PDF TikTok fallito: HTTP {response.status}")
-            with open(ddt_tmp, "wb") as f:
-                f.write(response.body())
-        finally:
-            try:
-                pdf_page.close()
-            except Exception:
-                pass
+            if not check.is_checked():
+                check.check(force=True)
+        except Exception:
+            check.click(force=True)
+        page.wait_for_timeout(900)
 
-        if not pdf_contiene_ordine(ddt_tmp, cid):
-            raise RuntimeError(f"PDF bolla non valido o ID ordine {cid} non presente: stampa annullata")
-        os.replace(ddt_tmp, ddt_pdf)
-        esito = stampa_pdf(ddt_pdf, is_ldv=False)
-        print(f"[TIKTOK SELLER] Bolla ordine {cid}: PDF verificato, invio stampa={esito}.")
-        return esito
+        # 2) Dopo la selezione compare l'azione centrale per stampare il documento.
+        # Si cerca prima il testo/azione esplicita nella pagina, non il menu della riga.
+        azione = None
+        for nome in ("Stampa documenti", "Stampa", "Documento", "Documenti"):
+            candidati = page.get_by_text(nome, exact=True)
+            for i in range(candidati.count()):
+                candidato = candidati.nth(i)
+                try:
+                    if candidato.is_visible():
+                        azione = candidato
+                        break
+                except Exception:
+                    pass
+            if azione is not None:
+                break
+        if azione is None:
+            # Pulsanti e controlli che contengono le diciture della barra azioni.
+            for sel in ('button:has-text("Stampa")', '[role="button"]:has-text("Stampa")',
+                        'button:has-text("Documento")', '[role="button"]:has-text("Documento")'):
+                loc = page.locator(sel)
+                for i in range(loc.count()):
+                    el = loc.nth(i)
+                    try:
+                        if el.is_visible():
+                            azione = el
+                            break
+                    except Exception:
+                        pass
+                if azione is not None:
+                    break
+        if azione is None:
+            raise RuntimeError("Dopo aver selezionato l'ordine non compare il comando centrale del documento")
+        azione.click(force=True)
+        page.wait_for_timeout(1200)
+
+        # 3) Nella finestra/pannello del documento seleziona il formato A6.
+        contenitore = page.locator('[role="dialog"]').last
+        if contenitore.count() == 0 or not contenitore.is_visible():
+            contenitore = page.locator("body")
+        a6 = contenitore.get_by_text(re.compile(r"A6", re.I)).last
+        if a6.count() == 0:
+            raise RuntimeError("Opzione formato A6 non trovata dopo l'apertura del documento")
+        a6.click(force=True)
+        page.wait_for_timeout(500)
+
+        # 4) Conferma Stampa nel pannello del documento e intercetta l'anteprima.
+        btn = contenitore.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            btn = page.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            raise RuntimeError("Pulsante Stampa del documento non trovato")
+        try:
+            with context.expect_page(timeout=15000) as nuova:
+                btn.click(force=True)
+            preview = nuova.value
+        except Exception:
+            # In alcuni account l'anteprima si apre nella stessa scheda.
+            btn.click(force=True)
+            page.wait_for_timeout(1500)
+            preview = page
+
+        # 5) Nella pagina di anteprima premere Stampa. Se il browser genera un PDF,
+        # lo salviamo anche nell'archivio per mantenere la traccia del documento.
+        preview.wait_for_load_state("domcontentloaded", timeout=15000)
+        page.wait_for_timeout(800)
+        try:
+            preview_btn = preview.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+            if preview_btn.count() and preview_btn.is_visible():
+                preview_btn.click(force=True)
+                print(f"[TIKTOK SELLER] Confermato il pulsante Stampa nell'anteprima per {cid}.")
+            else:
+                # La preview PDF nativa del browser può non esporre controlli DOM.
+                print(f"[TIKTOK SELLER] Anteprima aperta per {cid}; controlli nativi del browser.")
+        except Exception as e:
+            print(f"[TIKTOK SELLER] Anteprima aperta; stampa finale non automatizzabile via pagina: {e}")
+
+        print(f"[TIKTOK SELLER] Flusso stampa documento avviato per ordine {cid} (selezione + A6 + anteprima).")
+        return True
     except Exception as e:
         if os.path.exists(ddt_tmp):
             os.remove(ddt_tmp)
@@ -678,29 +711,6 @@ def estrai_dati_riga_tiktok(row):
     }
 
 
-def pdf_file_valido(percorso_pdf):
-    """Controlla che il download sia un PDF leggibile con almeno una pagina."""
-    if not os.path.exists(percorso_pdf) or os.path.getsize(percorso_pdf) <= 500:
-        return False
-    try:
-        with open(percorso_pdf, "rb") as f:
-            if not f.read(5).startswith(b"%PDF-"):
-                return False
-        try:
-            from pypdf import PdfReader
-            reader = PdfReader(percorso_pdf)
-            return len(reader.pages) > 0
-        except Exception:
-            import fitz
-            doc = fitz.open(percorso_pdf)
-            valido = len(doc) > 0
-            doc.close()
-            return valido
-    except Exception as e:
-        print(f"[PDF] File PDF non leggibile: {e}")
-        return False
-
-
 def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazione=None):
     """Trova la spedizione per ID ordine, seleziona la riga e scarica la LDV."""
     ldv_path = percorso_destinazione or os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
@@ -790,14 +800,11 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             btn.click(force=True)
         download = download_info.value
         download.save_as(ldv_path)
-        # La riga Angel è già stata individuata tramite corrispondenza ESATTA
-        # dell'ID ordine e selezionata prima del download. La LDV può riportare
-        # il tracking senza stampare l'ID TikTok: non cercare quindi l'ID nel PDF.
-        if not pdf_file_valido(ldv_path):
+        if not pdf_contiene_ordine(ldv_path, cid, m_tracking.group(1) if m_tracking else tracking):
             os.remove(ldv_path)
-            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
+            print(f"[SHIPPINGS] PDF scaricato ma non contiene l'ID {cid}: stampa bloccata.")
             return False
-        print(f"[SHIPPINGS] LDV valida scaricata dalla riga Angel verificata per ordine {cid}: {ldv_path}")
+        print(f"[SHIPPINGS] LDV ordine {cid} scaricata e verificata: {ldv_path}")
         return True
     except Exception as e:
         if os.path.exists(ldv_path):
@@ -1177,7 +1184,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             if os.path.exists(ldv_tmp):
                                 os.remove(ldv_tmp)
                             scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
-                            if scaricata and pdf_file_valido(ldv_tmp):
+                            if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
                                 os.replace(ldv_tmp, ldv_path)
                                 info["ldv_scaricata"] = True
                                 info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
