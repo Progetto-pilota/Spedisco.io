@@ -236,22 +236,15 @@ def pdf_contiene_ordine(percorso_pdf, cid, riferimento_alternativo=""):
             from pypdf import PdfReader
             reader = PdfReader(percorso_pdf)
             testo = "\n".join((pagina.extract_text() or "") for pagina in reader.pages)
-        except Exception as errore_pypdf:
+        except Exception:
             try:
                 import fitz
                 doc = fitz.open(percorso_pdf)
                 testo = "\n".join(p.get_text() for p in doc)
                 doc.close()
-            except Exception as errore_fitz:
-                # In alcuni runner Windows non sono installati né pypdf né PyMuPDF.
-                # Il PDF è stato scaricato dalla riga Angel già selezionata per questo
-                # ordine: in assenza di estrattore, non bloccare la stampa per una
-                # dipendenza mancante. La firma PDF e la dimensione sono già verificate.
-                print(
-                    f"[PDF] Estrattore testo non disponibile ({errore_pypdf}; {errore_fitz}). "
-                    f"PDF valido per ordine {cid}: procedo senza verifica testuale."
-                )
-                return True
+            except Exception as e:
+                print(f"[PDF] Impossibile leggere il testo del PDF {percorso_pdf}: {e}")
+                return False
         solo_cifre = re.sub(r"\D", "", testo)
         if str(cid) in solo_cifre:
             return True
@@ -845,32 +838,9 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                         except Exception:
                             continue
 
-                    # Prima identifica la cella per CONTENUTO ESATTO: nella tabella
-                    # TikTok la checkbox può aggiungere una cella senza intestazione e
-                    # spostare gli indici. Cercare il valore esatto evita di leggere
-                    # per errore la colonna adiacente (es. destinazione o azioni).
                     stato_raw = ""
                     cella_stato_trovata = False
-                    stati_riconosciuti = (
-                        ("In attesa di spedizione", ("in attesa di spedizione",)),
-                        ("In attesa di ritiro", ("in attesa di ritiro",)),
-                        ("In transito", ("in transito",)),
-                        ("Consegnati", ("consegnati", "consegnato", "consegnata")),
-                        ("Annullato", ("annullato", "annullata")),
-                    )
-                    for i_c in range(celle.count()):
-                        try:
-                            candidato = re.sub(r"\s+", " ", celle.nth(i_c).inner_text()).strip().lower()
-                        except Exception:
-                            continue
-                        if any(candidato == variante for _, varianti in stati_riconosciuti for variante in varianti):
-                            stato_raw = celle.nth(i_c).inner_text().strip()
-                            cella_stato_trovata = True
-                            break
-
-                    # Fallback strutturale solo se nessuna cella contiene uno stato
-                    # esatto: preferisce aria-colindex, poi indice intestazione.
-                    if not cella_stato_trovata and aria_col_stato is not None:
+                    if aria_col_stato is not None:
                         cella_stato = riga.locator(
                             f'[role="cell"][aria-colindex="{aria_col_stato}"], '
                             f'[role="gridcell"][aria-colindex="{aria_col_stato}"]'
@@ -878,18 +848,21 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                         if cella_stato.count():
                             stato_raw = cella_stato.inner_text().strip()
                             cella_stato_trovata = True
-                    if not cella_stato_trovata and indice_stato is not None:
-                        # La colonna di selezione può essere presente solo nelle righe.
-                        offset = 1 if celle.count() > intestazioni.count() else 0
-                        indice_cella = indice_stato + offset
-                        if indice_cella < celle.count():
-                            cella_stato = celle.nth(indice_cella)
-                            stato_raw = cella_stato.inner_text().strip()
-                            cella_stato_trovata = True
+                    elif indice_stato is not None and indice_stato < celle.count():
+                        cella_stato = celle.nth(indice_stato)
+                        stato_raw = cella_stato.inner_text().strip()
+                        cella_stato_trovata = True
 
                     stato_norm = re.sub(r"\s+", " ", stato_raw).strip().lower()
                     if cella_stato_trovata:
                         celle_stato_lette += 1
+                    stati_riconosciuti = (
+                        ("In attesa di spedizione", ("in attesa di spedizione",)),
+                        ("In attesa di ritiro", ("in attesa di ritiro",)),
+                        ("In transito", ("in transito",)),
+                        ("Consegnati", ("consegnati", "consegnato", "consegnata")),
+                        ("Annullato", ("annullato", "annullata")),
+                    )
                     stato = "Non verificato"
                     for nome_stato, varianti in stati_riconosciuti:
                         if any(stato_norm == v or stato_norm.startswith(v + " ") for v in varianti):
