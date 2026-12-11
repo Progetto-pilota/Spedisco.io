@@ -394,11 +394,20 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             raise RuntimeError("Checkbox della Bolla di accompagnamento A6 non individuata")
 
         if not checkbox_a6.is_checked():
-            area_spunta = etichetta_a6.locator(
-                ".p-checkbox-box, .p-checkbox-mask, input[type='checkbox']"
-            ).first
-            area_spunta.click(force=True)
-            page.wait_for_timeout(350)
+            # PrimeVue nasconde l'input nativo: NON cliccare l'input,
+            # che può risultare fuori viewport. Porta a schermo la riga A6
+            # e clicca la sua etichetta/area visibile.
+            etichetta_a6.scroll_into_view_if_needed(timeout=5000)
+            page.wait_for_timeout(250)
+            area_spunta = etichetta_a6.locator(".p-checkbox-box").first
+            if area_spunta.count() == 0:
+                area_spunta = etichetta_a6.locator(".p-checkbox-mask").first
+            if area_spunta.count() and area_spunta.is_visible():
+                area_spunta.scroll_into_view_if_needed(timeout=5000)
+                area_spunta.click(timeout=5000)
+            else:
+                etichetta_a6.click(timeout=5000)
+            page.wait_for_timeout(500)
         if not checkbox_a6.is_checked():
             raise RuntimeError("Checkbox Bolla di accompagnamento (A6) non risulta selezionata")
         print(f"[TIKTOK SELLER] Checkbox Bolla di accompagnamento (A6) selezionata per {cid}.")
