@@ -274,7 +274,7 @@ def stampa_ddt_tiktok_seller(page, context, cid):
 
     try:
         page.goto(
-            "https://seller-it.tiktok.com/order?selected_sort=6&tab=shipped",
+            "https://seller-it.tiktok.com/order?selected_sort=6&tab=all",
             wait_until="domcontentloaded", timeout=30000
         )
         page.wait_for_timeout(3500)
@@ -298,30 +298,55 @@ def stampa_ddt_tiktok_seller(page, context, cid):
         except Exception as e:
             print(f"[TIKTOK SELLER] Ricerca ordine {cid} non riuscita: {e}")
 
-    row = page.locator(f'div[data-log_main_order_id="{cid}"]').first
-    if row.count() == 0:
-        # Fallback testuale, ma sempre vincolato all'ID completo.
-        row = page.locator("div").filter(has_text=re.compile(rf"(?<!\\d){re.escape(str(cid))}(?!\\d)")).last
-    if row.count() == 0:
-        print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella lista Spediti.")
+    # Individua il testo dell'ID e risale nella struttura HTML fino al contenitore
+    # più vicino che contiene la checkbox della stessa riga. Esclude la checkbox
+    # generale dell'intestazione della tabella.
+    id_text = page.get_by_text(str(cid), exact=True).last
+    if id_text.count() == 0 or not id_text.is_visible():
+        print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella lista Tutti.")
         return False
 
     try:
-        # 1) Spunta la checkbox a sinistra della riga dell'ordine.
-        check = row.locator('input[type="checkbox"]').first
-        if check.count() == 0:
-            check = row.get_by_role("checkbox").first
-        if check.count() == 0:
-            # Alcune versioni Seller Center rendono la checkbox come elemento custom.
-            check = row.locator('[role="checkbox"]').first
-        if check.count() == 0:
-            raise RuntimeError("Casella di selezione a sinistra dell'ordine non trovata")
+        # 1) Spunta la checkbox a sinistra dell'ordine, nella sua riga.
+        contenitore_riga = id_text
+        check = None
+        for livello in range(1, 13):
+            contenitore_riga = contenitore_riga.locator("xpath=..")
+            candidati = contenitore_riga.locator(
+                'input[type="checkbox"], [role="checkbox"], [aria-checked="true"], [aria-checked="false"]'
+            )
+            for idx in range(candidati.count()):
+                candidato = candidati.nth(idx)
+                try:
+                    if candidato.is_visible():
+                        check = candidato
+                        break
+                except Exception:
+                    continue
+            if check is not None:
+                break
+
+        if check is None:
+            # Alcuni componenti usano una label come area cliccabile della checkbox.
+            contenitore_riga = id_text.locator("xpath=../../..")
+            candidati = contenitore_riga.locator('label:has(input[type="checkbox"])')
+            if candidati.count():
+                check = candidati.first
+
+        if check is None:
+            raise RuntimeError("Checkbox della riga ordine non individuata accanto all'ID")
+
         try:
-            if not check.is_checked():
-                check.check(force=True)
+            if check.get_attribute("type") == "checkbox":
+                if not check.is_checked():
+                    check.check(force=True)
+            else:
+                if check.get_attribute("aria-checked") != "true":
+                    check.click(force=True)
         except Exception:
             check.click(force=True)
         page.wait_for_timeout(900)
+        print(f"[TIKTOK SELLER] Checkbox della riga {cid} selezionata.")
 
         # 2) Dopo la selezione compare l'azione centrale per stampare il documento.
         # Si cerca prima il testo/azione esplicita nella pagina, non il menu della riga.
@@ -711,29 +736,6 @@ def estrai_dati_riga_tiktok(row):
     }
 
 
-def pdf_file_valido(percorso_pdf):
-    """Controlla che il download sia un PDF leggibile con almeno una pagina."""
-    if not os.path.exists(percorso_pdf) or os.path.getsize(percorso_pdf) <= 500:
-        return False
-    try:
-        with open(percorso_pdf, "rb") as f:
-            if not f.read(5).startswith(b"%PDF-"):
-                return False
-        try:
-            from pypdf import PdfReader
-            reader = PdfReader(percorso_pdf)
-            return len(reader.pages) > 0
-        except Exception:
-            import fitz
-            doc = fitz.open(percorso_pdf)
-            valido = len(doc) > 0
-            doc.close()
-            return valido
-    except Exception as e:
-        print(f"[PDF] File PDF non leggibile: {e}")
-        return False
-
-
 def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazione=None):
     """Trova la spedizione per ID ordine, seleziona la riga e scarica la LDV."""
     ldv_path = percorso_destinazione or os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
@@ -823,14 +825,11 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             btn.click(force=True)
         download = download_info.value
         download.save_as(ldv_path)
-        # La riga Angel è già stata individuata tramite corrispondenza ESATTA
-        # dell'ID ordine e selezionata prima del download. La LDV può riportare
-        # il tracking senza stampare l'ID TikTok: non cercare quindi l'ID nel PDF.
-        if not pdf_file_valido(ldv_path):
+        if not pdf_contiene_ordine(ldv_path, cid, m_tracking.group(1) if m_tracking else tracking):
             os.remove(ldv_path)
-            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
+            print(f"[SHIPPINGS] PDF scaricato ma non contiene l'ID {cid}: stampa bloccata.")
             return False
-        print(f"[SHIPPINGS] LDV valida scaricata dalla riga Angel verificata per ordine {cid}: {ldv_path}")
+        print(f"[SHIPPINGS] LDV ordine {cid} scaricata e verificata: {ldv_path}")
         return True
     except Exception as e:
         if os.path.exists(ldv_path):
@@ -1210,7 +1209,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             if os.path.exists(ldv_tmp):
                                 os.remove(ldv_tmp)
                             scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
-                            if scaricata and pdf_file_valido(ldv_tmp):
+                            if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
                                 os.replace(ldv_tmp, ldv_path)
                                 info["ldv_scaricata"] = True
                                 info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
