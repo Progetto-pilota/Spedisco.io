@@ -1,3 +1,4 @@
+
 name: Pannello Controllo Ordini
 
 on:
@@ -18,6 +19,13 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
+
+      - name: Installa librerie PDF
+        run: C:\Python312\python.exe -m pip install pypdf PyMuPDF
+
+      - name: Verifica librerie PDF
+        run: C:\Python312\python.exe -c "import pypdf, fitz; print('Librerie PDF OK')"
+
       - name: Esegui comando dal pannello web
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
