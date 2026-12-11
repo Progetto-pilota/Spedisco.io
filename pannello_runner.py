@@ -827,9 +827,15 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 elif "cliente" in h or "customer" in h:
                     indici["cliente"] = i
                     if aria and aria.isdigit(): aria_indici["cliente"] = int(aria)
+                elif "articol" in h or "item" in h or "product" in h:
+                    indici["articoli"] = i
+                    if aria and aria.isdigit(): aria_indici["articoli"] = int(aria)
                 elif "stato dell'ordine" in h or "stato dell’ordine" in h or "order status" in h:
                     indici["stato"] = i
                     if aria and aria.isdigit(): aria_indici["stato"] = int(aria)
+                elif "spedisci a" in h or "ship to" in h or "destinazione" in h:
+                    indici["paese"] = i
+                    if aria and aria.isdigit(): aria_indici["paese"] = int(aria)
             except Exception:
                 continue
 
@@ -873,54 +879,40 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 indice = indici.get(nome)
                 if indice is not None and indice < celle.count():
                     return celle.nth(indice).inner_text().strip()
-                # Fallback coerente con le colonne mostrate da Seller Center:
-                # Ordine, Cliente, Articoli, Stato dell'ordine.
-                fallback = {"ordine": 0, "cliente": 1, "stato": 3}.get(nome)
+                # Fallback coerente con le cinque colonne mostrate da Seller Center.
+                fallback = {"ordine": 0, "cliente": 1, "articoli": 2, "stato": 3, "paese": 4}.get(nome)
                 if fallback is not None and fallback < celle.count():
                     return celle.nth(fallback).inner_text().strip()
                 return ""
 
             cliente_raw = leggi_cella("cliente")
+            articoli_raw = leggi_cella("articoli")
             stato_raw = leggi_cella("stato")
+            paese_raw = leggi_cella("paese")
             # Nelle celle Cliente/Stato possono esserci righe secondarie:
             # prendiamo la prima riga, cioè il valore principale visibile.
             cliente = next((x.strip() for x in cliente_raw.splitlines() if x.strip()), "")
+            articoli = next((x.strip() for x in articoli_raw.splitlines() if x.strip()), "")
             stato = next((x.strip() for x in stato_raw.splitlines() if x.strip()), "")
+            paese = next((x.strip() for x in paese_raw.splitlines() if x.strip()), "")
 
-            if not cliente or not stato:
+            if not cliente or not stato or not articoli or not paese:
                 print(
                     f"[TIKTOK SELLER] Lettura incompleta ordine {cid}: "
-                    f"cliente={cliente!r}, stato={stato!r}."
+                    f"cliente={cliente!r}, articoli={articoli!r}, stato={stato!r}, paese={paese!r}."
                 )
                 continue
 
             celle_stato_lette += 1
             righe_ordine_lette += 1
-            stato_norm = re.sub(r"\s+", " ", stato).strip().lower()
-
-            # Conserviamo la dicitura originale in stato_tiktok. La forma
-            # normalizzata serve soltanto alle regole operative interne.
-            in_attesa_spedizione = stato_norm.startswith("in attesa di spedizione")
-            in_attesa_ritiro = stato_norm.startswith("in attesa di ritiro")
-            in_transito = stato_norm.startswith("in transito")
-            consegnato = stato_norm.startswith("consegnat")
-            annullato = stato_norm.startswith("annullat")
-
-            trk_locale, corr_locale = leggi_tracking_locale(cid)
+            # Nel JSON TikTok salviamo esclusivamente i cinque campi richiesti.
+            # Stato e destinazione restano esattamente come mostrati da Seller Center.
             ordini[cid] = {
                 "id": cid,
-                "canale": "TikTok",
                 "cliente": cliente,
-                "totale": "",
-                "evaso": in_attesa_ritiro or in_transito or consegnato,
-                "ldv_creata": in_attesa_ritiro or in_transito or consegnato,
-                "da_spedire": in_attesa_spedizione,
+                "articoli": articoli,
                 "stato_tiktok": stato,
-                "stato_tiktok_norm": stato_norm,
-                "fonte_stato": "TikTok Seller",
-                "stato_verifica": "verificato",
-                "tracking": trk_locale,
-                "corriere": corr_locale,
+                "paese_destinazione": paese,
             }
 
         conteggio_stati = {}
@@ -948,7 +940,7 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
     return (risultato, esito_ok) if con_esito else risultato
 
 
-def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto"):
+def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto", canale=None, ids_consentiti=None):
     if isinstance(target_singolo, dict) and (target_singolo.get("financial_status") == "refunded" or target_singolo.get("cancelled_at")):
         print("[SHOPIFY] Ordine rimborsato o annullato: nessuna evasione avviata.")
         return []
@@ -967,7 +959,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             page = context.pages[0] if context.pages else context.new_page()
 
             # --- 1. LATO SHOPIFY (/shopify) ---
-            if not target_singolo or isinstance(target_singolo, dict):
+            if canale in (None, "shopify") and (not target_singolo or isinstance(target_singolo, dict)):
                 if tipo_stampa == "bolla" and isinstance(target_singolo, dict):
                     shopify_elaborati.append(target_singolo)
                 else:
@@ -1048,7 +1040,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                         print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
 
             # --- 2. LATO TIKTOK: prima Angel, poi LDV, infine bolla Seller ---
-            if not target_singolo or isinstance(target_singolo, str):
+            if canale in (None, "tiktok") and (not target_singolo or isinstance(target_singolo, str)):
                 if tipo_stampa == "bolla" and isinstance(target_singolo, str):
                     print(f"[TIKTOK] Verifica stato Seller prima della ristampa bolla {target_singolo}.")
                     ordini_seller, lettura_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
@@ -1085,6 +1077,8 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             continue
                         visti.add(info["id"])
                         if isinstance(target_singolo, str) and info["id"] != target_singolo:
+                            continue
+                        if ids_consentiti is not None and info["id"] not in {str(x) for x in ids_consentiti}:
                             continue
                         testo_riga = riga.inner_text().lower()
                         if any(paese in testo_riga for paese in paesi_non_italiani):
@@ -1226,60 +1220,25 @@ def sincronizza_dashboard_web(orders_shopify):
     except Exception as e:
         print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
 
-    # Se la lettura di Tutti gli ordini fallisce, conserva lo storico senza sovrascriverlo.
+    # TikTok: schema JSON rigoroso di cinque campi. Se Seller Center non
+    # restituisce tutti i 25 ordini, conserva i precedenti ma li riduce allo
+    # stesso schema, senza reintrodurre flag operativi o dati di Angel.
     tiktok_per_id = {}
-    if not lettura_seller_ok:
-        for o in ordini_precedenti:
-            if str(o.get("canale", "")).lower() == "tiktok" and o.get("id"):
-                oid = str(o.get("id"))
-                tiktok_per_id[oid] = o
-
-    # Solo una lettura riuscita di Tutti gli ordini aggiorna gli stati TikTok.
-    for ordine_tt in lista_tt:
-        oid = str(ordine_tt.get("id"))
-        precedente = tiktok_per_id.get(oid, {})
-        if ordine_tt.get("fonte_stato") == "TikTok Seller" and lettura_seller_ok:
-            # Lo stato mostrato nel pannello resta identico al testo TikTok;
-            # la normalizzazione viene usata esclusivamente per le regole interne.
-            stato_seller = str(ordine_tt.get("stato_tiktok_norm") or ordine_tt.get("stato_tiktok", "")).strip().lower()
-            ordine_tt["stato_verifica"] = "verificato" if stato_seller else "non_verificato"
-            if stato_seller.startswith("in attesa di spedizione"):
-                ordine_tt.update(evaso=False, ldv_creata=False, da_spedire=True)
-            elif stato_seller.startswith(("in attesa di ritiro", "in transito", "consegnat")):
-                ordine_tt.update(evaso=True, ldv_creata=True, da_spedire=False)
-            elif stato_seller.startswith("annullat"):
-                # L'ordine annullato resta visibile ma non è evadibile.
-                ordine_tt.update(evaso=False, ldv_creata=False, da_spedire=False)
-            else:
-                # Gli altri stati restano riportati pari pari e non vengono
-                # forzati in una categoria operativa non verificata.
-                ordine_tt.setdefault("evaso", False)
-                ordine_tt.setdefault("ldv_creata", False)
-                ordine_tt.setdefault("da_spedire", False)
-        else:
-            # Lettura incompleta o ordine presente solo su Spedisci: conserva lo storico.
-            if precedente:
-                ordine_tt["evaso"] = bool(precedente.get("evaso", False))
-                ordine_tt["ldv_creata"] = bool(precedente.get("ldv_creata", False))
-                ordine_tt["da_spedire"] = bool(precedente.get("da_spedire", False))
-                ordine_tt["stato_tiktok"] = precedente.get("stato_tiktok", "Non verificato")
-            else:
-                ordine_tt["evaso"] = False
-                ordine_tt["ldv_creata"] = False
-                ordine_tt["da_spedire"] = False
-                ordine_tt["stato_tiktok"] = "Non verificato"
-            ordine_tt["stato_verifica"] = "non_verificato"
-        tiktok_per_id[oid] = ordine_tt
-
-    # Mantieni TUTTI gli ordini TikTok, inclusi quelli annullati.
-    # Gli annullati restano visibili nello storico ma non sono evadibili.
+    campi_tiktok = ("id", "cliente", "articoli", "stato_tiktok", "paese_destinazione")
+    if lettura_seller_ok:
+        for ordine_tt in lista_tt:
+            record = {k: str(ordine_tt.get(k, "") or "") for k in campi_tiktok}
+            if record["id"]:
+                tiktok_per_id[record["id"]] = record
+    else:
+        for precedente in ordini_precedenti:
+            oid = str(precedente.get("id", ""))
+            # Gli ID TikTok Seller sono riconoscibili dal prefisso 57 e dalla lunghezza.
+            if oid.startswith("57") and len(oid) >= 14:
+                tiktok_per_id[oid] = {k: str(precedente.get(k, "") or "") for k in campi_tiktok}
     lista_tt_completa = list(tiktok_per_id.values())
-    annullati_presenti = sum(
-        1 for o in lista_tt_completa
-        if str(o.get("stato_tiktok", "")).strip().lower() == "annullato"
-        and o.get("stato_verifica") == "verificato"
-    )
-    print(f"[SYNC TIKTOK] Acquisiti={len(lista_tt)}; mantenuti={len(lista_tt_completa)}; annullati inclusi={annullati_presenti}; lettura_ok={lettura_seller_ok}")
+    print(f"[SYNC TIKTOK] Acquisiti={len(lista_tt)}; mantenuti={len(lista_tt_completa)}; lettura_ok={lettura_seller_ok}")
+
     tutti_ordini = lista_tt_completa + lista_shop
 
     def chiave_data_ordine(ordine):
@@ -1320,7 +1279,7 @@ def tiktok_ordine_annullato_in_dashboard(order_id):
         contenuto = base64.b64decode(dati.get("content", "")).decode("utf-8")
         ordini = json.loads(contenuto).get("orders", [])
         ordine = next((o for o in ordini if str(o.get("id", "")) == str(order_id)
-                       and str(o.get("canale", "")).lower() == "tiktok"), None)
+                       and str(o.get("id", "")).startswith("57") and len(str(o.get("id", ""))) >= 14), None)
         # Se un ordine risulta annullato nello storico, blocca ogni ristampa
         # anche quando l'ultimo aggiornamento non è riuscito a verificare la pagina.
         return bool(ordine and str(ordine.get("stato_tiktok", "")).strip().lower() == "annullato")

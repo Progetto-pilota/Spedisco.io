@@ -22,10 +22,22 @@ def leggi_dashboard():
     return json.loads(contenuto)
 
 
+def _is_tiktok_id(value):
+    value = str(value).replace("#", "").strip()
+    return value.startswith("57") and len(value) >= 14
+
+
+def _paese_italia(value):
+    paese = str(value or "").strip().casefold()
+    return paese in {"italia", "italy", "it", "italia (it)"}
+
+
 def trova_ordine_dashboard(order_id, canale):
     canale = canale.casefold()
     for ordine in leggi_dashboard().get("orders", []):
-        if str(ordine.get("id", "")).replace("#", "") == str(order_id).replace("#", "") and str(ordine.get("canale", "")).casefold() == canale:
+        stesso_id = str(ordine.get("id", "")).replace("#", "") == str(order_id).replace("#", "")
+        canale_ordine = "tiktok" if _is_tiktok_id(ordine.get("id", "")) else "shopify"
+        if stesso_id and canale_ordine == canale:
             return ordine
     return None
 
@@ -35,8 +47,8 @@ def verifica_tiktok_evadibile(order_id):
     if not ordine:
         raise RuntimeError(f"Ordine TikTok {order_id} assente dalla lista aggiornata")
     stato = str(ordine.get("stato_tiktok", "")).strip().casefold()
-    verificato = ordine.get("fonte_stato") == "TikTok Seller" and ordine.get("stato_verifica") == "verificato"
-    if not verificato or stato != "in attesa di spedizione" or ordine.get("destinazione_italia") is not True:
+    verificato = bool(stato and ordine.get("paese_destinazione"))
+    if not verificato or stato != "in attesa di spedizione" or not _paese_italia(ordine.get("paese_destinazione")):
         raise RuntimeError(f"Ordine TikTok {order_id} non autorizzato all'evasione: stato={stato or 'non verificato'}, destinazione={ordine.get('paese_destinazione', 'non rilevata')}")
     return ordine
 
@@ -50,8 +62,8 @@ def verifica_tiktok_ristampabile(order_id):
         raise RuntimeError(f"Ristampa bloccata: ordine TikTok {order_id} annullato")
     if stato == "in transito":
         raise RuntimeError(f"Ristampa bolla bloccata: ordine TikTok {order_id} già in transito")
-    if ordine.get("stato_verifica") != "verificato":
-        raise RuntimeError(f"Ristampa bloccata: stato TikTok {order_id} non verificato")
+    if not stato:
+        raise RuntimeError(f"Ristampa bloccata: stato TikTok {order_id} non disponibile")
     return ordine
 
 

@@ -15,11 +15,10 @@ def main(order_id=None):
         from comune import leggi_dashboard
         ids = {
             str(o.get("id")) for o in leggi_dashboard().get("orders", [])
-            if str(o.get("canale", "")).casefold() == "tiktok"
-            and o.get("fonte_stato") == "TikTok Seller"
-            and o.get("stato_verifica") == "verificato"
-            and str(o.get("stato_tiktok", "")).casefold() == "in attesa di spedizione"
-            and o.get("destinazione_italia") is True
+            if str(o.get("id", "")).startswith("57")
+            and len(str(o.get("id", ""))) >= 14
+            and str(o.get("stato_tiktok", "")).strip().casefold() == "in attesa di spedizione"
+            and str(o.get("paese_destinazione", "")).strip().casefold() in {"italia", "italy", "it", "italia (it)"}
         }
     if not ids:
         print("[TIKTOK] Nessun ordine verificato e idoneo da evadere.")

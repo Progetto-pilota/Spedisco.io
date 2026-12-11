@@ -120,20 +120,21 @@ function renderizzaTabella(ordini) {
     box.innerHTML = "<p style='color:#777'>Nessun ordine trovato.</p>";
     return;
   }
-  let html = "<table><tr><th>Ordine</th><th>Cliente & Totale</th><th>Stato ordine & Tracking</th><th>Azione</th></tr>";
+  let html = "<table><tr><th>Ordine</th><th>Cliente & Articoli</th><th>Stato ordine & Tracking</th><th>Azione</th></tr>";
   for (const o of ordiniCache) {
     const rimborsato = o.rimborsato || o.stato_pagamento === "refunded";
-    const isTikTok = (o.canale || "").toLowerCase() === "tiktok";
-    const sellerVerificato = !isTikTok || (o.fonte_stato === "TikTok Seller" && o.stato_verifica !== "non_verificato");
-    const statoTikTok = String(o.stato_tiktok || "").toLowerCase();
-    const destinazioneEstera = isTikTok && o.destinazione_italia === false;
-    const paeseNonVerificato = isTikTok && (!o.paese_destinazione || o.paese_destinazione === "Non rilevato");
-    const tiktokDaSpedire = isTikTok && sellerVerificato && statoTikTok === "in attesa di spedizione" && o.da_spedire === true && o.destinazione_italia === true;
+    const isTikTok = /^57\d{12,20}$/.test(String(o.id || ""));
+    const sellerVerificato = !isTikTok || Boolean(o.stato_tiktok && o.paese_destinazione);
+    const statoTikTok = String(o.stato_tiktok || "").trim().toLowerCase();
+    const paeseTikTok = String(o.paese_destinazione || "").trim().toLowerCase();
+    const destinazioneEstera = isTikTok && !["italia", "italy", "it", "italia (it)"].includes(paeseTikTok);
+    const paeseNonVerificato = isTikTok && !paeseTikTok;
+    const tiktokDaSpedire = isTikTok && sellerVerificato && statoTikTok === "in attesa di spedizione" && !destinazioneEstera;
     const tiktokGiaSpedito = isTikTok && sellerVerificato && ["in attesa di ritiro", "in transito", "consegnati"].includes(statoTikTok);
     const bollaBloccata = isTikTok && statoTikTok === "in transito";
     const statoSconosciuto = isTikTok && !sellerVerificato;
     const pronto = isTikTok ? (tiktokGiaSpedito && !bollaBloccata) : (o.ldv_creata || o.evaso);
-    const srcBadge = (o.canale || "").toLowerCase() === "tiktok"
+    const srcBadge = isTikTok
       ? `<span class="src-tt">TikTok</span>`
       : `<span class="src-shop">Shopify</span>`;
     const trkHtml = o.tracking
@@ -148,20 +149,20 @@ function renderizzaTabella(ordini) {
           : statoSconosciuto
             ? `<span class="badge b-wait">⚠️ Stato TikTok non verificato</span>${trkHtml}`
             : tiktokDaSpedire
-          ? `<span class="badge b-wait">⏳ In attesa di spedizione</span>${trkHtml}`
+          ? `<span class="badge b-wait">⏳ ${o.stato_tiktok}</span>`
           : bollaBloccata
             ? `<span class="badge b-ok">🚚 In transito · ristampa bolla bloccata</span>${trkHtml}`
             : pronto
-              ? `<span class="badge b-ok">✅ ${isTikTok ? (statoTikTok === "consegnati" ? "Consegnato" : "In attesa di ritiro · distinta completata") : "Ordine già evaso (LDV OK)"}</span>${trkHtml}`
+              ? `<span class="badge b-ok">✅ ${isTikTok ? o.stato_tiktok : "Ordine già evaso (LDV OK)"}</span>${trkHtml}`
             : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
     const btnLabel = rimborsato ? "Non da evadere" : (destinazioneEstera || paeseNonVerificato ? "Escluso" : (bollaBloccata ? "Bolla non ristampabile" : (statoSconosciuto ? "Verifica TikTok" : (pronto ? "🖨️ Ristampa" : (isTikTok ? (tiktokDaSpedire ? "⚡ Evadi con Spedisci" : "Non da evadere") : "⚡ Evadi")))));
     const cmdArg = pronto ? `ristampa_${o.id}` : `${o.id}`;
-    const btnAttr = (rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && !pronto && !tiktokDaSpedire))
+    const btnAttr = (rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && statoTikTok === "annullato") || (isTikTok && !pronto && !tiktokDaSpedire))
       ? 'disabled style="opacity:.55;cursor:not-allowed;"'
       : `onclick="avvia('${cmdArg}')"`;
     html += `<tr>
       <td><b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:12px;">${o.data || ""}</span></td>
-      <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:12px;">${o.totale || ""}</span></td>
+      <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:12px;">${isTikTok ? (o.articoli || "") : (o.totale || "")}</span>${isTikTok ? `<br><span style="color:#777; font-size:11px;">Spedisci a: ${o.paese_destinazione || "non rilevato"}</span>` : ""}</td>
       <td>${badge}</td>
       <td><button class="btn-row" ${btnAttr}>${btnLabel}</button></td>
     </tr>`;
@@ -250,9 +251,10 @@ async function avvia(comando) {
   if (comando === "nuovi" && ordiniCache.length > 0) {
     const daFare = ordiniCache.filter(o => {
       if (o.rimborsato || o.stato_pagamento === "refunded" || o.ldv_creata || o.evaso) return false;
-      if ((o.canale || "").toLowerCase() === "tiktok") {
-        return o.fonte_stato === "TikTok Seller" && o.stato_verifica === "verificato" &&
-          String(o.stato_tiktok || "").toLowerCase() === "in attesa di spedizione" && o.da_spedire === true;
+      if (/^57\d{12,20}$/.test(String(o.id || ""))) {
+        const stato = String(o.stato_tiktok || "").trim().toLowerCase();
+        const paese = String(o.paese_destinazione || "").trim().toLowerCase();
+        return stato === "in attesa di spedizione" && ["italia", "italy", "it", "italia (it)"].includes(paese);
       }
       return true;
     });
