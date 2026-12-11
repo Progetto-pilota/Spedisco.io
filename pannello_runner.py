@@ -429,51 +429,43 @@ def stampa_ddt_tiktok_seller(page, context, cid):
             page.wait_for_timeout(1500)
             preview = page
 
-        # 5) Nell'anteprima PDF premere il comando STAMPA della barra superiore.
-        # Il viewer Chrome/Edge espone l'icona come cr-icon-button#print,
-        # anche quando si trova dentro uno o piu' shadow DOM.
+        # 5) Il viewer PDF di Chrome non espone sempre la sua toolbar al DOM
+        # di Playwright. Fare quindi un click reale sul pulsante Stampa in alto
+        # a destra, usando le coordinate relative allo schermo Windows.
+        preview.bring_to_front()
+        preview.wait_for_timeout(1800)
+
         try:
-            preview.wait_for_load_state("domcontentloaded", timeout=15000)
-        except Exception:
-            pass
-        preview.wait_for_timeout(2200)
+            if os.name != "nt":
+                raise RuntimeError("Il click fisico sulla toolbar richiede Windows")
+            user32 = ctypes.windll.user32
+            larghezza = user32.GetSystemMetrics(0)
+            altezza = user32.GetSystemMetrics(1)
 
-        cliccato = False
-        selettori_stampa_preview = (
-            'cr-icon-button#print',
-            'viewer-toolbar cr-icon-button#print',
-            '#print',
-            '[aria-label="Stampa"]',
-            '[aria-label="Print"]',
-            '[title="Stampa"]',
-            '[title="Print"]',
-            'button[aria-label*="Stampa"]',
-            'button[aria-label*="Print"]',
-            'button:has-text("Stampa")',
-            'button:has-text("Print")',
-        )
-        for selettore in selettori_stampa_preview:
-            try:
-                controllo = preview.locator(selettore).last
-                if controllo.count() and controllo.is_visible():
-                    controllo.click(timeout=5000, force=True)
-                    cliccato = True
-                    print(f"[TIKTOK SELLER] Tasto STAMPA della barra anteprima premuto ({selettore}) per {cid}.")
-                    break
-            except Exception as e:
-                print(f"[TIKTOK SELLER] Selettore anteprima non utilizzabile {selettore}: {e}")
+            # Nello screenshot operativo il tasto Stampa del viewer PDF è
+            # circa all'82,8% della larghezza e al 9,3% dell'altezza schermo.
+            x_stampa = int(larghezza * 0.828)
+            y_stampa = int(altezza * 0.093)
 
-        if not cliccato:
-            # Fallback equivalente: Ctrl+P richiama la funzione di stampa del PDF.
-            # Evita INVIO alla cieca, che potrebbe confermare un controllo diverso.
+            # Porta in primo piano la finestra Chrome/Edge e clicca davvero
+            # l'icona della stampante nella barra superiore del PDF.
+            hwnd = user32.FindWindowW("Chrome_WidgetWin_1", None)
+            if hwnd:
+                user32.SetForegroundWindow(hwnd)
+            preview.wait_for_timeout(500)
+            user32.SetCursorPos(x_stampa, y_stampa)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)  # left button down
+            user32.mouse_event(0x0004, 0, 0, 0, 0)  # left button up
+
+            print(f"[TIKTOK SELLER] CLICK REALE sull'icona STAMPA PDF in alto a destra: x={x_stampa}, y={y_stampa}, schermo={larghezza}x{altezza}.")
+        except Exception as e:
+            # Fallback da tastiera soltanto se il click fisico non è eseguibile.
             try:
-                titolo = preview.title()
                 preview.bring_to_front()
                 preview.keyboard.press("Control+p")
-                cliccato = True
-                print(f"[TIKTOK SELLER] Comando Ctrl+P inviato all'anteprima PDF per {cid} (titolo: {titolo}).")
-            except Exception as e:
-                raise RuntimeError(f"Anteprima PDF aperta, ma il tasto Stampa in alto a destra non è stato attivato: {e}")
+                print(f"[TIKTOK SELLER] Click toolbar non eseguito ({e}); inviato Ctrl+P come fallback.")
+            except Exception as e2:
+                raise RuntimeError(f"Impossibile premere Stampa nell'anteprima PDF: {e2}")
 
         page.wait_for_timeout(1200)
         print(f"[TIKTOK SELLER] Conferma stampa inviata per la bolla TikTok {cid}; verificare uscita fisica dalla stampante.")
