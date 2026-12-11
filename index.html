@@ -65,13 +65,15 @@
     <h2 style="text-align:center;">📦 Controllo & Stampe</h2>
     <div id="msg" class="msg"></div>
 
-    <button class="btn-main" onclick="avvia('nuovi')">🚀 Elabora Nuovi Ordini<br><span style="font-size:13px; font-weight:normal;">(Shopify + TikTok: LDV + DDT)</span></button>
+    <button class="btn-main" style="background:#198754" onclick="avvia('evadi_tiktok')">📦 Evadi ordini TikTok</button>
+    <button class="btn-main" style="background:#198754" onclick="avvia('evadi_shopify')">📦 Evadi ordini Shopify</button>
+    <div style="font-size:12px;color:#666;margin:-4px 0 12px;">Le due evasioni sono indipendenti. La ristampa si avvia dalla riga del singolo ordine.</div>
 
     <hr style="border:0; border-top:1px solid #eee; margin:22px 0;">
 
-    <label style="font-size:16px;"><b>Singolo Ordine (Shopify o TikTok):</b></label>
-    <input type="text" id="ordine" placeholder="Es. 1030 oppure 577008503584843657">
-    <button class="btn-sub" onclick="avviaSingolo()">⚡ Evadi e Stampa Ordine</button>
+    <label style="font-size:16px;"><b>Singolo ordine da evadere:</b></label>
+    <input type="text" id="ordine" placeholder="Numero Shopify o ID TikTok">
+    <button class="btn-sub" style="background:#198754" onclick="avviaSingolo('evadi')">⚡ Evadi ordine</button>
 
     <details id="cfgBox">
       <summary style="cursor:pointer">⚙️ Configurazione GitHub</summary>
@@ -107,10 +109,11 @@ function mostra(testo, tipo) {
   m.style.display = "block";
 }
 
-function avviaSingolo() {
+function avviaSingolo(tipo) {
   const num = document.getElementById("ordine").value.trim().replace("#", "");
   if (!num) return mostra("Inserisci un numero d'ordine!", "err");
-  avvia(num);
+  const isTikTok = /^\d{14,}$/.test(num);
+  avvia(`${tipo}_${isTikTok ? "tiktok" : "shopify"}_${num}`);
 }
 
 function renderizzaTabella(ordini) {
@@ -158,7 +161,9 @@ function renderizzaTabella(ordini) {
               ? `<span class="badge b-ok">✅ ${isTikTok ? (statoTikTok === "consegnati" ? "Consegnato" : "In attesa di ritiro · distinta completata") : "Ordine già evaso (LDV OK)"}</span>${trkHtml}`
             : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
     const btnLabel = ordineAnnullato ? "Ristampa disabilitata" : (rimborsato ? "Non da evadere" : (destinazioneEstera || paeseNonVerificato ? "Escluso" : (bollaBloccata ? "Bolla non ristampabile" : (statoSconosciuto ? "Verifica TikTok" : (pronto ? "🖨️ Ristampa" : (isTikTok ? (tiktokDaSpedire ? "⚡ Evadi con Spedisci" : "Non da evadere") : "⚡ Evadi"))))));
-    const cmdArg = pronto ? `ristampa_${o.id}` : `${o.id}`;
+    const cmdArg = pronto
+      ? `ristampa_${isTikTok ? "tiktok" : "shopify"}_${o.id}`
+      : `evadi_${isTikTok ? "tiktok" : "shopify"}_${o.id}`;
     const btnAttr = (ordineAnnullato || rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && !pronto && !tiktokDaSpedire))
       ? 'disabled style="opacity:.55;cursor:not-allowed;"'
       : `onclick="avvia('${cmdArg}')"`;

@@ -1005,7 +1005,7 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
     return (risultato, esito_ok) if con_esito else risultato
 
 
-def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto"):
+def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto", canale="tutti", ids_consentiti=None):
     if isinstance(target_singolo, dict) and (target_singolo.get("financial_status") == "refunded" or target_singolo.get("cancelled_at")):
         print("[SHOPIFY] Ordine rimborsato o annullato: nessuna evasione avviata.")
         return []
@@ -1024,7 +1024,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             page = context.pages[0] if context.pages else context.new_page()
 
             # --- 1. LATO SHOPIFY (/shopify) ---
-            if not target_singolo or isinstance(target_singolo, dict):
+            if canale in ("tutti", "shopify") and (not target_singolo or isinstance(target_singolo, dict)):
                 if tipo_stampa == "bolla" and isinstance(target_singolo, dict):
                     shopify_elaborati.append(target_singolo)
                 else:
@@ -1043,6 +1043,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                         righe_shop = page.locator("table tbody tr")
                         spuntati = 0
                         cids_da_spedire = set()
+                        shopify_per_numero = {
+                            o.get("name", "").replace("#", "").strip(): o
+                            for o in orders_shopify
+                        }
 
                         for idx in range(righe_shop.count()):
                             riga = righe_shop.nth(idx)
@@ -1051,6 +1055,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             if not m_id:
                                 continue
                             cid = m_id.group(1)
+                            ordine_api = shopify_per_numero.get(cid)
+                            if not ordine_api or ordine_api.get("cancelled_at") or ordine_api.get("financial_status") == "refunded":
+                                print(f"[SHOPIFY] Ordine #{cid} assente, annullato o rimborsato: escluso dall'evasione.")
+                                continue
 
                             if isinstance(target_singolo, dict):
                                 target_cid = target_singolo.get("name", "").replace("#", "").strip()
@@ -1109,7 +1117,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             # usata come blocco generale: se la lettura fallisce, non deve impedire
             # la LDV. L'unico blocco della ristampa per gli annullati è gestito
             # prima dell'avvio, interrogando lo stato già sincronizzato nel pannello.
-            if not target_singolo or isinstance(target_singolo, str):
+            if canale in ("tutti", "tiktok") and (not target_singolo or isinstance(target_singolo, str)):
                     page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                     page.wait_for_timeout(2500)
                     if not assicura_login_spedisci(page):
@@ -1134,6 +1142,8 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                             continue
                         visti.add(info["id"])
                         if isinstance(target_singolo, str) and info["id"] != target_singolo:
+                            continue
+                        if ids_consentiti is not None and info["id"] not in ids_consentiti:
                             continue
                         testo_riga = riga.inner_text().lower()
                         if any(paese in testo_riga for paese in paesi_non_italiani):
@@ -1397,61 +1407,31 @@ def tiktok_ordine_annullato_in_dashboard(order_id):
 
 
 if __name__ == "__main__":
-    arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
-    comando = arg_raw if arg_raw else "nuovi"
+    comando = sys.argv[1].strip() if len(sys.argv) > 1 else "aggiorna"
     print(f"[AVVIO] Comando ricevuto: '{comando}'")
-    ordini_attuali = get_shopify_orders()
 
+    # I comandi sono instradati a moduli distinti. Il runner resta il motore
+    # condiviso delle integrazioni, ma ogni modulo esegue un solo flusso.
     if comando == "aggiorna":
-        sincronizza_dashboard_web(ordini_attuali)
-    elif comando == "nuovi":
-        elabora_spedizioni(ordini_attuali, None, is_ristampa=False, tipo_stampa="tutto")
-        sincronizza_dashboard_web(get_shopify_orders())
+        from aggiorna_lista import main
+        main()
+    elif comando == "evadi_tiktok":
+        from evadi_tiktok import main
+        main()
+    elif comando.startswith("evadi_tiktok_"):
+        from evadi_tiktok import main
+        main(comando.rsplit("_", 1)[1])
+    elif comando == "evadi_shopify":
+        from evadi_shopify import main
+        main()
+    elif comando.startswith("evadi_shopify_"):
+        from evadi_shopify import main
+        main(comando.rsplit("_", 1)[1])
+    elif comando.startswith("ristampa_tiktok_"):
+        from ristampa_tiktok import main
+        main(comando[len("ristampa_tiktok_"):])
+    elif comando.startswith("ristampa_shopify_"):
+        from ristampa_shopify import main
+        main(comando[len("ristampa_shopify_"):])
     else:
-        cmd_low = comando.lower()
-        tipo_stampa = "tutto"
-        is_ristampa = False
-
-        if cmd_low.startswith("ldv_"):
-            tipo_stampa = "ldv"
-            is_ristampa = True
-        elif cmd_low.startswith("bolla_"):
-            tipo_stampa = "bolla"
-            is_ristampa = True
-        elif cmd_low.startswith("ristampa"):
-            is_ristampa = True
-
-        cid_cercato = re.sub(r"(?i)^(ristampa|ldv|bolla)[:_\s-]*", "", comando).replace("#", "").strip()
-        is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
-        print(f"[AVVIO] ID estratto: '{cid_cercato}' | TikTok: {is_tiktok_id} | Tipo stampa: {tipo_stampa}")
-
-        if is_tiktok_id:
-            # Il pulsante "Ristampa" del pannello riguarda esclusivamente la bolla
-            # TikTok. Non deve riavviare l'importazione Angel né tentare di creare
-            # una nuova LDV: apre direttamente il flusso di stampa della bolla.
-            if cmd_low.startswith("ristampa"):
-                # Ristampa completa: LDV da Angel + bolla da TikTok Seller Center.
-                tipo_stampa = "tutto"
-                print(f"[TIKTOK] Ristampa richiesta per {cid_cercato}: LDV Angel e bolla Seller Center.")
-
-            if is_ristampa and tiktok_ordine_annullato_in_dashboard(cid_cercato):
-                print(f"[TIKTOK] RISTAMPA BLOCCATA: l'ordine {cid_cercato} risulta Annullato. L'ordine resta visibile nello storico, ma non è consentita la ristampa.")
-            else:
-                elabora_spedizioni(ordini_attuali, cid_cercato, is_ristampa=is_ristampa, tipo_stampa=tipo_stampa)
-        else:
-            target_shop = next(
-                (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
-                None,
-            )
-            if not target_shop:
-                r_sing = requests.get(
-                    f"{BASE_SHOPIFY}/admin/api/2025-01/orders.json?name=%23{cid_cercato}&status=any",
-                    headers={"X-Shopify-Access-Token": get_shopify_token()},
-                    timeout=15,
-                )
-                trovati = r_sing.json().get("orders", []) if r_sing.status_code == 200 else []
-                target_shop = trovati[0] if trovati else {"id": 0, "name": f"#{cid_cercato}"}
-            elabora_spedizioni(ordini_attuali, target_shop, is_ristampa=is_ristampa, tipo_stampa=tipo_stampa)
-
-        if not is_ristampa:
-            sincronizza_dashboard_web(get_shopify_orders())
+        raise SystemExit(f"Comando non riconosciuto: {comando}")
