@@ -1,6 +1,13 @@
 {
   "orders": [
     {
+      "id": "577010495292545236",
+      "cliente": "lina.plma03",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di spedizione",
+      "paese_destinazione": "Francia"
+    },
+    {
       "id": "577009997782489243",
       "cliente": "styven347",
       "articoli": "1 articolo",
@@ -18,14 +25,14 @@
       "id": "577009724778454003",
       "cliente": "siria_sa",
       "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di ritiro",
+      "stato_tiktok": "In transito",
       "paese_destinazione": "Italia"
     },
     {
       "id": "577009723199035495",
       "cliente": "no.minteressa",
       "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di ritiro",
+      "stato_tiktok": "In transito",
       "paese_destinazione": "Italia"
     },
     {
@@ -60,7 +67,7 @@
       "id": "577009163088205842",
       "cliente": "claudiaurbano",
       "articoli": "2 articoli",
-      "stato_tiktok": "In transito",
+      "stato_tiktok": "Consegnati",
       "paese_destinazione": "Italia"
     },
     {
@@ -81,7 +88,7 @@
       "id": "577009034021214304",
       "cliente": "mariatommy83",
       "articoli": "1 articolo",
-      "stato_tiktok": "In transito",
+      "stato_tiktok": "Consegnati",
       "paese_destinazione": "Italia"
     },
     {
@@ -123,19 +130,12 @@
       "id": "577008811182037197",
       "cliente": "simonamureddu4",
       "articoli": "1 articolo",
-      "stato_tiktok": "In transito",
+      "stato_tiktok": "Consegnati",
       "paese_destinazione": "Italia"
     },
     {
       "id": "577008656561707797",
       "cliente": "chiccaorlando",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
-    },
-    {
-      "id": "577008644981103246",
-      "cliente": "barbaratodeselli",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
       "paese_destinazione": "Italia"
