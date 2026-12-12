@@ -14,6 +14,19 @@
   .col-left { flex: 1; min-width: 0; }
   .col-right { width: 360px; flex-shrink: 0; position: sticky; top: 16px; }
   .card { background: #fff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  
+  /* BLOCCO INTESTAZIONE SUPERIORE */
+  .header-sticky {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 20;
+    padding-top: 18px;
+    padding-bottom: 10px;
+    margin-top: -18px; /* Compensa il padding della card per non lasciare spazi vuoti sopra */
+    border-bottom: 1px solid #eee;
+  }
+
   h2 { margin-top: 0; font-size: 23px; }
   input { width: 100%; padding: 14px; margin: 10px 0 16px; border: 1px solid #ccc; border-radius: 8px; font-size: 17px; }
   button { width: 100%; padding: 16px; border: none; border-radius: 8px; color: #fff; font-size: 17px; font-weight: bold; cursor: pointer; margin-bottom: 14px; transition: 0.15s; }
@@ -29,9 +42,23 @@
   .ok { background: #d4edda; color: #155724; }
   .warn { background: #fff3cd; color: #856404; }
   .err { background: #f8d7da; color: #721c24; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  
+  table { width: 100%; border-collapse: collapse; margin-top: 0; font-size: 14px; }
   th, td { padding: 7px 9px; border-bottom: 1px solid #e9ecef; text-align: left; vertical-align: middle; line-height: 1.25; }
-  th { background: #f8f9fa; color: #333; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
+  
+  /* BLOCCO INTESTAZIONI COLONNE TABELLA */
+  th { 
+    background: #f8f9fa; 
+    color: #333; 
+    font-size: 12px; 
+    text-transform: uppercase; 
+    letter-spacing: 0.3px;
+    position: sticky;
+    top: 86px; /* Si aggancia esattamente sotto .header-sticky */
+    z-index: 15;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+  }
+  
   tr:hover { background: #fafbfc; }
   .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; line-height: 1.2; font-weight: bold; display: inline-block; }
   .b-ok { background: #d4edda; color: #155724; }
@@ -41,25 +68,32 @@
   .trk-box { margin-top: 4px; font-size: 12px; background: #eef2ff; padding: 3px 6px; border-radius: 5px; display: inline-block; color: #1e3a8a; }
   .btn-row { padding: 6px 9px; font-size: 12px; border-radius: 6px; }
   details { margin-top: 12px; font-size: 13px; color: #555; }
+  
   @media (max-width: 960px) {
     .layout { flex-direction: column-reverse; }
     .col-right { width: 100%; position: static; }
     .card { padding: 14px; }
     th, td { padding: 6px 7px; }
+    #listaOrdini { overflow-x: auto; }
+    th { position: static; } /* Su schermi piccoli evita problemi con lo scroll orizzontale */
   }
 </style>
+
 </head>
 <body>
 
 <div class="layout">
-  <div class="col-left card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <h2 style="margin:0;">📋 Elenco Ultimi Ordini (Shopify + TikTok)</h2>
-      <button class="btn-sync" onclick="avvia('aggiorna')">🔄 Aggiorna Elenco & Tracking</button>
+    <div class="col-left card">
+    <div class="header-sticky">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2 style="margin:0;">📋 Elenco Ultimi Ordini (Shopify + TikTok)</h2>
+        <button class="btn-sync" onclick="avvia('aggiorna')">🔄 Aggiorna Elenco & Tracking</button>
+      </div>
+      <div id="statoSync" style="font-size:13px; color:#666; margin-top:6px;"></div>
     </div>
-    <div id="statoSync" style="font-size:13px; color:#666; margin-top:6px;"></div>
-    <div id="listaOrdini" style="margin-top:10px; overflow-x:auto;">Caricamento elenco ordini...</div>
+    <div id="listaOrdini" style="margin-top:4px;">Caricamento elenco ordini...</div>
   </div>
+
 
   <div class="col-right card">
     <h2 style="text-align:center;">📦 Controllo & Stampe</h2>
