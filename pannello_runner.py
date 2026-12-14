@@ -1441,88 +1441,54 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                         o["_ldv_stampata"] = False
                                         print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
 
-            # --- 2. ORDINI TIKTOK ESTERI: evasione e ristampa gestite da Seller Center ---
+            # --- 2. ORDINI TIKTOK: tutti i Paesi passano dal flusso Angel/Spedisci ---
             gestito_singolo_tiktok = False
-            ids_tiktok_italia_verificati = set()
-            ids_tiktok_italia_da_evadere = set()
+            ids_tiktok_verificati = set()
+            ids_tiktok_da_evadere = set()
             lettura_seller_ok = False
 
             if target_singolo is None:
                 ordini_seller, lettura_seller_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
                 if lettura_seller_ok:
-                    ids_tiktok_italia_verificati = {
+                    # I riferimenti restano quelli letti da Seller Center: ID, cliente,
+                    # articoli, stato dell'ordine e Paese di destinazione.
+                    # Il Paese serve a verificare la destinazione, non a escludere gli esteri.
+                    ids_tiktok_verificati = {
                         str(o.get("id")) for o in ordini_seller
-                        if paese_tiktok_italia(o.get("paese_destinazione"))
+                        if str(o.get("paese_destinazione") or "").strip()
                     }
-                    ids_tiktok_italia_da_evadere = {
+                    ids_tiktok_da_evadere = {
                         str(o.get("id")) for o in ordini_seller
-                        if paese_tiktok_italia(o.get("paese_destinazione")) and o.get("da_spedire")
+                        if str(o.get("paese_destinazione") or "").strip() and o.get("da_spedire")
                     }
-                    esteri_da_evadere = [
-                        o for o in ordini_seller
-                        if paese_tiktok_estero(o.get("paese_destinazione"))
-                        and str(o.get("stato_tiktok_norm") or o.get("stato_tiktok", "")).strip().lower()
-                            .startswith("in attesa di spedizione")
-                    ]
-                    print(f"[TIKTOK ESTERO] Ordini esteri in attesa di spedizione: {[o['id'] for o in esteri_da_evadere]}")
-                    for ordine_estero in esteri_da_evadere:
-                        cid_estero = ordine_estero["id"]
-                        print(f"[TIKTOK ESTERO] Avvio ordine {cid_estero} ({ordine_estero.get('paese_destinazione')}).")
-                        ldv_ok = False
-                        if tipo_stampa in ("tutto", "ldv"):
-                            ldv_ok = stampa_ldv_tiktok_seller(page, context, cid_estero)
-                        if tipo_stampa == "bolla" or (tipo_stampa == "tutto" and ldv_ok):
-                            bolla_ok = stampa_ddt_tiktok_seller(page, context, cid_estero)
-                        else:
-                            bolla_ok = False
-                        tiktok_elaborati.append({
-                            "id": cid_estero,
-                            "cliente": ordine_estero.get("cliente", ""),
-                            "paese_destinazione": ordine_estero.get("paese_destinazione", ""),
-                            "ldv_stampata": ldv_ok,
-                            "bolla_stampata": bolla_ok,
-                        })
+                    print(f"[TIKTOK] Ordini di tutti i Paesi in attesa di evasione: {sorted(ids_tiktok_da_evadere)}")
                 else:
-                    print("[TIKTOK ESTERO] Lettura Seller Center incompleta: nessuna evasione estera automatica avviata.")
+                    print("[TIKTOK] Lettura Seller Center incompleta: nessuna evasione automatica avviata.")
 
             elif isinstance(target_singolo, str):
                 ordine_seller = leggi_ordine_singolo_tiktok_seller(page, target_singolo)
-                # Un ID TikTok non viene mai inoltrato ad Angel se Seller Center
-                # non consente di verificare paese e stato.
                 gestito_singolo_tiktok = True
                 if not ordine_seller:
-                    print(f"[TIKTOK] Ordine {target_singolo}: impossibile verificare paese/stato su Seller Center. Operazione bloccata, nessun invio ad Angel.")
-                elif paese_tiktok_estero(ordine_seller.get("paese_destinazione")):
-                    stato_estero = str(ordine_seller.get("stato_tiktok_norm") or ordine_seller.get("stato_tiktok", "")).strip().lower()
-                    if stato_estero.startswith(("annullat", "in transito", "consegnat", "completat")):
-                        print(f"[TIKTOK ESTERO] Ordine {target_singolo}: stato '{stato_estero}', evasione/ristampa bloccata.")
-                    else:
-                        print(f"[TIKTOK ESTERO] Ordine {target_singolo} ({ordine_seller.get('paese_destinazione')}), stato '{stato_estero}': gestione diretta Seller Center.")
-                        ldv_ok = False
-                        if tipo_stampa in ("tutto", "ldv"):
-                            # TikTok crea una nuova LDV se manca, oppure ristampa
-                            # la copia dell'etichetta se la spedizione è già evasa.
-                            ldv_ok = stampa_ldv_tiktok_seller(page, context, target_singolo)
-                        if tipo_stampa == "bolla" or (tipo_stampa == "tutto" and ldv_ok):
-                            bolla_ok = stampa_ddt_tiktok_seller(page, context, target_singolo)
-                        else:
-                            bolla_ok = False
-                        tiktok_elaborati.append({
-                            "id": target_singolo,
-                            "cliente": ordine_seller.get("cliente", ""),
-                            "paese_destinazione": ordine_seller.get("paese_destinazione", ""),
-                            "ldv_stampata": ldv_ok,
-                            "bolla_stampata": bolla_ok,
-                        })
-                elif not paese_tiktok_italia(ordine_seller.get("paese_destinazione")):
-                    print(f"[TIKTOK] Ordine {target_singolo}: paese non riconosciuto ('{ordine_seller.get('paese_destinazione')}'), operazione bloccata.")
+                    print(f"[TIKTOK] Ordine {target_singolo}: impossibile verificare Paese e stato su Seller Center. Operazione bloccata.")
+                elif not str(ordine_seller.get("paese_destinazione") or "").strip():
+                    print(f"[TIKTOK] Ordine {target_singolo}: Paese non verificato. Operazione bloccata.")
                 else:
-                    # Ordine italiano verificato da Seller Center: continua nel flusso Angel.
-                    ids_tiktok_italia_verificati.add(str(target_singolo))
-                    gestito_singolo_tiktok = False
+                    stato_singolo = str(ordine_seller.get("stato_tiktok_norm") or ordine_seller.get("stato_tiktok", "")).strip().lower()
+                    if stato_singolo.startswith("annullat") or stato_singolo.startswith(("in transito", "consegnat", "completat")):
+                        if is_ristampa and not stato_singolo.startswith(("in transito", "consegnat", "completat")):
+                            ids_tiktok_verificati.add(str(target_singolo))
+                            gestito_singolo_tiktok = False
+                        else:
+                            print(f"[TIKTOK] Ordine {target_singolo}: stato '{stato_singolo}', nuova evasione non consentita.")
+                    elif ordine_seller.get("da_spedire") or is_ristampa:
+                        ids_tiktok_verificati.add(str(target_singolo))
+                        ids_tiktok_da_evadere.add(str(target_singolo))
+                        gestito_singolo_tiktok = False
+                    else:
+                        print(f"[TIKTOK] Ordine {target_singolo}: stato '{stato_singolo}', non risulta da evadere.")
 
-            # --- 3. ORDINI TIKTOK ITALIANI: flusso Angel esistente, invariato ---
-            if ((target_singolo is None and ids_tiktok_italia_da_evadere)
+            # --- 3. TUTTI GLI ORDINI TIKTOK VERIFICATI: flusso Angel/Spedisci ---
+            if ((target_singolo is None and ids_tiktok_da_evadere)
                     or (isinstance(target_singolo, str) and not gestito_singolo_tiktok)):
                 page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
                 page.wait_for_timeout(2500)
@@ -1548,10 +1514,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                     visti.add(info["id"])
                     if isinstance(target_singolo, str) and info["id"] != target_singolo:
                         continue
-                    if info["id"] not in ids_tiktok_italia_verificati:
-                        print(f"[TIKTOK] Ordine {info['id']} ignorato da Angel: paese non verificato come Italia su Seller Center.")
+                    if info["id"] not in ids_tiktok_verificati:
+                        print(f"[TIKTOK] Ordine {info['id']} ignorato da Angel: Paese non verificato su Seller Center.")
                         continue
-                    if target_singolo is None and info["id"] not in ids_tiktok_italia_da_evadere:
+                    if target_singolo is None and info["id"] not in ids_tiktok_da_evadere:
                         continue
                     if is_ristampa:
                         selezionati.append(info)
@@ -1566,7 +1532,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                     info["_checkbox_selezionata"] = True
                     selezionati.append(info)
 
-                print(f"[TIKTOK] Ordini italiani importati da Angel e selezionati: {[x['id'] for x in selezionati]}")
+                print(f"[TIKTOK] Ordini TikTok di tutti i Paesi selezionati su Angel: {[x['id'] for x in selezionati]}")
                 if selezionati and not is_ristampa:
                     clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
                     # Prima di aprire la pagina delle LDV, recupera gli eventuali
