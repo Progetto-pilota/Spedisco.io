@@ -232,19 +232,25 @@ def pdf_contiene_ordine(percorso_pdf, cid, riferimento_alternativo=""):
             if not f.read(5).startswith(b"%PDF-"):
                 return False
         testo = ""
+        errori_lettura = []
+        # Prima prova con pypdf, poi con PyMuPDF (modulo Python: fitz).
         try:
             from pypdf import PdfReader
             reader = PdfReader(percorso_pdf)
             testo = "\n".join((pagina.extract_text() or "") for pagina in reader.pages)
-        except Exception:
+        except Exception as e:
+            errori_lettura.append(f"pypdf: {e}")
+        if not testo.strip():
             try:
                 import fitz
                 doc = fitz.open(percorso_pdf)
                 testo = "\n".join(p.get_text() for p in doc)
                 doc.close()
             except Exception as e:
-                print(f"[PDF] Impossibile leggere il testo del PDF {percorso_pdf}: {e}")
-                return False
+                errori_lettura.append(f"PyMuPDF: {e}")
+        if not testo.strip():
+            print(f"[PDF] Impossibile estrarre testo dal PDF {percorso_pdf}. {'; '.join(errori_lettura)}")
+            return False
         solo_cifre = re.sub(r"\D", "", testo)
         if str(cid) in solo_cifre:
             return True
@@ -258,357 +264,204 @@ def pdf_contiene_ordine(percorso_pdf, cid, riferimento_alternativo=""):
         return False
 
 
-def registra_risposte_pdf(context):
-    """Registra le risposte PDF generate da Seller Center durante l'anteprima."""
-    risposte = []
-
-    def acquisisci(response):
-        try:
-            content_type = str(response.headers.get("content-type", "")).lower()
-            url = str(response.url).lower()
-            if "application/pdf" in content_type or ".pdf" in url:
-                risposte.append(response)
-        except Exception:
-            pass
-
-    context.on("response", acquisisci)
-    return risposte, acquisisci
-
-
-def recupera_pdf_anteprima(context, pagina_pdf, risposte_pdf, descrizione):
-    """Recupera i byte PDF sia da URL diretta sia dalle risposte della preview Chrome."""
-    try:
-        pagina_pdf.wait_for_load_state("domcontentloaded", timeout=15000)
-    except Exception:
-        pass
-    try:
-        pagina_pdf.wait_for_timeout(900)
-    except Exception:
-        pass
-
-    # Primo tentativo: URL PDF HTTP(S) direttamente accessibile con i cookie di sessione.
-    url = ""
-    try:
-        url = pagina_pdf.url or ""
-    except Exception:
-        pass
-    if url.startswith(("http://", "https://")):
-        try:
-            response = context.request.get(url, timeout=30000)
-            if response.status == 200:
-                dati = response.body()
-                if len(dati) > 500 and dati.startswith(b"%PDF-"):
-                    return dati
-        except Exception as e:
-            print(f"[TIKTOK SELLER] Recupero PDF da URL non riuscito ({descrizione}): {e}")
-
-    # Secondo tentativo: usa la risposta PDF effettivamente caricata dal viewer.
-    for response in reversed(risposte_pdf or []):
-        try:
-            dati = response.body()
-            if len(dati) > 500 and dati.startswith(b"%PDF-"):
-                return dati
-        except Exception:
-            continue
-
-    raise RuntimeError(f"Anteprima TikTok non ha esposto i byte PDF per {descrizione}")
-
-
 def stampa_ddt_tiktok_seller(page, context, cid):
-    """TikTok Seller: seleziona l'ordine > Stampa il documento > bolla A6."""
+    """Stampa la bolla TikTok seguendo il flusso Seller Center: seleziona ordine,
+    apre il documento, sceglie A6 e conferma anche dalla pagina di anteprima."""
     ddt_pdf = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
     ddt_tmp = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.tmp.pdf")
     if os.path.exists(ddt_tmp):
         os.remove(ddt_tmp)
 
     try:
-        page.goto("https://seller-it.tiktok.com/order?selected_sort=6&tab=all",
-                  wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(3000)
-        if "login" in page.url.lower():
-            mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Chrome del runner!")
-            return False
+        page.goto(
+            "https://seller-it.tiktok.com/order?selected_sort=6&tab=all",
+            wait_until="domcontentloaded", timeout=30000
+        )
+        page.wait_for_timeout(3500)
+    except Exception as e:
+        print(f"[TIKTOK SELLER] Errore apertura pagina ordini: {e}")
+        return False
 
-        campo = page.locator(
-            'input[placeholder*="Cerca ID ordine" i], input[placeholder*="ID ordine" i], input[placeholder*="Cerca" i]'
-        ).first
-        if campo.count():
-            campo.fill(str(cid))
-            campo.press("Enter")
-            page.wait_for_timeout(1800)
+    if "login" in page.url.lower():
+        mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Chrome del runner!")
+        return False
 
-        id_text = page.get_by_text(str(cid), exact=True).last
-        if id_text.count() == 0 or not id_text.is_visible():
-            raise RuntimeError(f"Ordine {cid} non trovato in Seller Center")
-
-        row = id_text.locator("xpath=ancestor::tr[1]")
-        if row.count() == 0:
-            row = id_text.locator("xpath=ancestor::*[@role='row'][1]")
-        if row.count() == 0:
-            raise RuntimeError(f"Riga dell'ordine {cid} non individuata")
-
-        checkbox = row.locator('input[type="checkbox"]').first
-        if checkbox.count() == 0:
-            label = row.locator("label.p-checkbox, label:has(input[type='checkbox'])").first
-            if label.count():
-                checkbox = label.locator('input[type="checkbox"]').first
-        if checkbox.count() == 0:
-            raise RuntimeError(f"Checkbox dell'ordine {cid} non trovata")
-
-        # Seleziona soltanto l'ordine richiesto.
-        while page.locator('table tbody input[type="checkbox"]:checked').count():
-            chk = page.locator('table tbody input[type="checkbox"]:checked').first
-            try:
-                chk.uncheck(force=True)
-            except Exception:
-                break
-        if not checkbox.is_checked():
-            try:
-                checkbox.check(force=True)
-            except Exception:
-                checkbox.click(force=True)
-        page.wait_for_timeout(350)
-        if not checkbox.is_checked():
-            raise RuntimeError(f"Ordine {cid} non risulta selezionato")
-
-        btn_documento = page.get_by_role("button", name=re.compile(r"Stampa il documento", re.I)).last
-        if btn_documento.count() == 0:
-            btn_documento = page.get_by_text(re.compile(r"^Stampa il documento$", re.I)).last
-        if btn_documento.count() == 0 or not btn_documento.is_visible():
-            raise RuntimeError("Pulsante 'Stampa il documento' non trovato dopo la selezione")
-        btn_documento.click(force=True)
-
-        modal = page.locator('div[role="dialog"]:visible').last
-        modal.wait_for(state="visible", timeout=8000)
-        testo_a6 = modal.get_by_text(re.compile(r"Bolla di accompagnamento\s*\(\s*A6\s*\)", re.I)).last
-        if testo_a6.count() == 0:
-            raise RuntimeError("Opzione 'Bolla di accompagnamento (A6)' non trovata")
-
-        label_a6 = testo_a6.locator("xpath=ancestor::label[1]")
-        if label_a6.count() == 0:
-            label_a6 = testo_a6.locator("xpath=ancestor::*[.//input[@type='checkbox']][1]")
-        check_a6 = label_a6.locator('input[type="checkbox"]').first
-        if check_a6.count() == 0:
-            check_a6 = testo_a6.locator("xpath=preceding::input[@type='checkbox'][1]")
-        if check_a6.count() == 0:
-            raise RuntimeError("Checkbox della bolla A6 non individuata")
-
-        # La bolla deve essere A6; se nello stesso popup è selezionata anche A5,
-        # la deselezioniamo per non generare una stampa mista.
-        if not check_a6.is_checked():
-            if label_a6.count():
-                label_a6.click(force=True)
-            else:
-                check_a6.check(force=True)
-        testo_a5 = modal.get_by_text(re.compile(r"Etichetta di spedizione\s*\(\s*A5\s*\)", re.I)).last
-        if testo_a5.count():
-            label_a5 = testo_a5.locator("xpath=ancestor::label[1]")
-            check_a5 = label_a5.locator('input[type="checkbox"]').first if label_a5.count() else testo_a5.locator("xpath=preceding::input[@type='checkbox'][1]")
-            if check_a5.count() and check_a5.is_checked():
-                if label_a5.count():
-                    label_a5.click(force=True)
-                else:
-                    check_a5.uncheck(force=True)
-        if not check_a6.is_checked():
-            raise RuntimeError("Bolla A6 non risulta selezionata")
-
-        btn_stampa = modal.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
-        if btn_stampa.count() == 0:
-            raise RuntimeError("Pulsante Stampa della bolla A6 non trovato")
-
-        risposte_pdf, listener_pdf = registra_risposte_pdf(context)
+    # Cerca l'ordine esatto, senza selezionare righe diverse.
+    search_inp = page.locator(
+        'input[placeholder*="Cerca ID ordine"], input[placeholder*="Cerca"]'
+    ).first
+    if search_inp.count():
         try:
-            with context.expect_page(timeout=20000) as nuova_pagina:
-                btn_stampa.click(force=True)
-            pdf_page = nuova_pagina.value
-            try:
-                dati = recupera_pdf_anteprima(context, pdf_page, risposte_pdf, f"bolla A6 {cid}")
-                with open(ddt_tmp, "wb") as f:
-                    f.write(dati)
-            finally:
+            search_inp.fill(str(cid))
+            search_inp.press("Enter")
+            page.wait_for_timeout(2500)
+        except Exception as e:
+            print(f"[TIKTOK SELLER] Ricerca ordine {cid} non riuscita: {e}")
+
+    # Individua la riga HTML esatta dell'ordine. TikTok usa una tabella con
+    # checkbox PrimeVue: la checkbox della riga è nel primo td, dentro
+    # label.p-checkbox. Non usare la checkbox dell'intestazione.
+    id_text = page.get_by_text(str(cid), exact=True).last
+    if id_text.count() == 0 or not id_text.is_visible():
+        print(f"[TIKTOK SELLER] Ordine {cid} non trovato nella lista Tutti.")
+        return False
+
+    try:
+        riga = id_text.locator("xpath=ancestor::tr[1]")
+        if riga.count() == 0:
+            raise RuntimeError("Riga tabella dell'ordine non individuata")
+
+        # Struttura rilevata nel DOM: tr > td iniziale > label.p-checkbox
+        checkbox_label = riga.locator("td:first-child label.p-checkbox").first
+        if checkbox_label.count() == 0:
+            # Fallback circoscritto alla stessa riga, mai all'intera tabella.
+            checkbox_label = riga.locator("label.p-checkbox:has(input[type='checkbox'])").first
+        if checkbox_label.count() == 0:
+            raise RuntimeError("Checkbox PrimeVue non trovata nel primo campo della riga")
+
+        checkbox_input = checkbox_label.locator("input[type='checkbox']").first
+        if checkbox_input.count() and checkbox_input.is_checked():
+            print(f"[TIKTOK SELLER] Checkbox della riga {cid} era già selezionata.")
+        else:
+            # Click sul label/area grafica visibile: l'input può essere nascosto.
+            checkbox_label.click(force=True)
+            page.wait_for_timeout(300)
+            if checkbox_input.count() and not checkbox_input.is_checked():
+                checkbox_label.locator(".p-checkbox-box, .p-checkbox-mask").first.click(force=True)
+
+        if checkbox_input.count() and not checkbox_input.is_checked():
+            raise RuntimeError("Click eseguito ma checkbox non risulta selezionata")
+        page.wait_for_timeout(900)
+        print(f"[TIKTOK SELLER] Checkbox della riga {cid} selezionata.")
+
+        # 2) Dopo la selezione compare l'azione centrale per stampare il documento.
+        # Si cerca prima il testo/azione esplicita nella pagina, non il menu della riga.
+        azione = None
+        for nome in ("Stampa documenti", "Stampa", "Documento", "Documenti"):
+            candidati = page.get_by_text(nome, exact=True)
+            for i in range(candidati.count()):
+                candidato = candidati.nth(i)
                 try:
-                    pdf_page.close()
+                    if candidato.is_visible():
+                        azione = candidato
+                        break
                 except Exception:
                     pass
-        finally:
-            context.remove_listener("response", listener_pdf)
+            if azione is not None:
+                break
+        if azione is None:
+            # Pulsanti e controlli che contengono le diciture della barra azioni.
+            for sel in ('button:has-text("Stampa")', '[role="button"]:has-text("Stampa")',
+                        'button:has-text("Documento")', '[role="button"]:has-text("Documento")'):
+                loc = page.locator(sel)
+                for i in range(loc.count()):
+                    el = loc.nth(i)
+                    try:
+                        if el.is_visible():
+                            azione = el
+                            break
+                    except Exception:
+                        pass
+                if azione is not None:
+                    break
+        if azione is None:
+            raise RuntimeError("Dopo aver selezionato l'ordine non compare il comando centrale del documento")
+        azione.click(force=True)
+        page.wait_for_timeout(1200)
 
-        if not pdf_contiene_ordine(ddt_tmp, cid):
-            raise RuntimeError(f"PDF bolla non valido o ID ordine {cid} assente: stampa annullata")
-        os.replace(ddt_tmp, ddt_pdf)
-        esito = stampa_pdf(ddt_pdf, is_ldv=False)
-        print(f"[TIKTOK SELLER] Bolla A6 ordine {cid}: PDF verificato, invio Samsung={esito}.")
-        return esito
+        # 3) Seleziona ESCLUSIVAMENTE la checkbox "Bolla di accompagnamento (A6)".
+        # La dicitura A6 da sola non è una checkbox: occorre agire sul controllo
+        # PrimeVue associato alla riga del documento e verificarne lo stato.
+        contenitore = page.locator('[role="dialog"]').last
+        if contenitore.count() == 0 or not contenitore.is_visible():
+            contenitore = page.locator("body")
+
+        testo_bolla = contenitore.get_by_text(
+            re.compile(r"Bolla di accompagnamento\s*\(\s*A6\s*\)", re.I)
+        ).last
+        if testo_bolla.count() == 0:
+            raise RuntimeError("Voce 'Bolla di accompagnamento (A6)' non trovata")
+
+        etichetta_a6 = testo_bolla.locator("xpath=ancestor::label[1]")
+        if etichetta_a6.count() == 0:
+            # Alcune versioni del pannello non racchiudono il testo in label:
+            # risaliamo al contenitore più vicino che contiene una checkbox.
+            etichetta_a6 = testo_bolla.locator(
+                "xpath=ancestor::*[.//input[@type='checkbox']][1]"
+            )
+        checkbox_a6 = etichetta_a6.locator("input[type='checkbox']").first
+        if etichetta_a6.count() == 0 or checkbox_a6.count() == 0:
+            raise RuntimeError("Checkbox della Bolla di accompagnamento A6 non individuata")
+
+        if not checkbox_a6.is_checked():
+            # PrimeVue nasconde l'input nativo: NON cliccare l'input,
+            # che può risultare fuori viewport. Porta a schermo la riga A6
+            # e clicca la sua etichetta/area visibile.
+            etichetta_a6.scroll_into_view_if_needed(timeout=5000)
+            page.wait_for_timeout(250)
+            area_spunta = etichetta_a6.locator(".p-checkbox-box").first
+            if area_spunta.count() == 0:
+                area_spunta = etichetta_a6.locator(".p-checkbox-mask").first
+            if area_spunta.count() and area_spunta.is_visible():
+                area_spunta.scroll_into_view_if_needed(timeout=5000)
+                area_spunta.click(timeout=5000)
+            else:
+                etichetta_a6.click(timeout=5000)
+            page.wait_for_timeout(500)
+        if not checkbox_a6.is_checked():
+            raise RuntimeError("Checkbox Bolla di accompagnamento (A6) non risulta selezionata")
+        print(f"[TIKTOK SELLER] Checkbox Bolla di accompagnamento (A6) selezionata per {cid}.")
+        page.wait_for_timeout(300)
+
+        # 4) Primo tasto Stampa nella finestra TikTok: apre la pagina/anteprima.
+        btn = contenitore.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            btn = page.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
+        if btn.count() == 0:
+            raise RuntimeError("Pulsante Stampa del documento non trovato")
+        try:
+            with context.expect_page(timeout=15000) as nuova:
+                btn.click(force=True)
+            preview = nuova.value
+        except Exception:
+            # In alcuni account l'anteprima si apre nella stessa scheda.
+            btn.click(force=True)
+            page.wait_for_timeout(1500)
+            preview = page
+
+        # 5) Non simulare il click sulla toolbar PDF: scaricare il PDF
+        # dall'URL firmato già aperto nel viewer e inviarlo direttamente
+        # alla Samsung tramite la funzione di stampa esistente.
+        preview.bring_to_front()
+        preview.wait_for_timeout(700)
+        pdf_url = preview.url
+        if not pdf_url.lower().startswith(("http://", "https://")):
+            raise RuntimeError(f"URL del PDF TikTok non valido: {pdf_url}")
+
+        risposta_pdf = context.request.get(pdf_url, timeout=30000)
+        if not risposta_pdf.ok:
+            raise RuntimeError(f"Download anteprima PDF fallito: HTTP {risposta_pdf.status}")
+
+        contenuto_pdf = risposta_pdf.body()
+        if len(contenuto_pdf) <= 500 or not contenuto_pdf.startswith(b"%PDF-"):
+            raise RuntimeError("Il contenuto scaricato dall'anteprima TikTok non è un PDF valido")
+
+        with open(ddt_pdf, "wb") as file_pdf:
+            file_pdf.write(contenuto_pdf)
+
+        # is_ldv=False seleziona esclusivamente la Samsung M2020.
+        # La funzione LDV/Xprinter non viene modificata né richiamata.
+        if not stampa_pdf(ddt_pdf, is_ldv=False):
+            raise RuntimeError("SumatraPDF non è riuscito a inviare la bolla alla Samsung M2020")
+
+        print(f"[TIKTOK SELLER] Bolla TikTok {cid} scaricata dall'anteprima e inviata direttamente alla Samsung M2020.")
+        page.wait_for_timeout(1200)
+        print(f"[TIKTOK SELLER] Conferma stampa inviata per la bolla TikTok {cid}; verificare uscita fisica dalla stampante.")
+        return True
     except Exception as e:
         if os.path.exists(ddt_tmp):
             os.remove(ddt_tmp)
-        print(f"[TIKTOK SELLER] Errore stampa bolla A6 {cid}: {e}")
-        return False
-
-
-def stampa_ldv_tiktok_seller(page, context, cid):
-    """TikTok Seller: seleziona ordine > Crea etichette > Crea e stampa etichetta > A5."""
-    ldv_pdf = os.path.join(ARCHIVE_DIR, f"ldv_tt_{cid}.pdf")
-    ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_tt_{cid}.tmp.pdf")
-    if os.path.exists(ldv_tmp):
-        os.remove(ldv_tmp)
-
-    try:
-        page.goto("https://seller-it.tiktok.com/order?selected_sort=6&tab=all",
-                  wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(3000)
-        if "login" in page.url.lower():
-            mostra_popup("TikTok Seller disconnesso: effettua il login nel profilo Chrome del runner!")
-            return False
-
-        campo = page.locator(
-            'input[placeholder*="Cerca ID ordine" i], input[placeholder*="ID ordine" i], input[placeholder*="Cerca" i]'
-        ).first
-        if campo.count():
-            campo.fill(str(cid))
-            campo.press("Enter")
-            page.wait_for_timeout(2000)
-
-        id_text = page.get_by_text(str(cid), exact=True).last
-        if id_text.count() == 0 or not id_text.is_visible():
-            raise RuntimeError(f"Ordine {cid} non trovato in Seller Center")
-
-        riga = id_text.locator("xpath=ancestor::tr[1]")
-        if riga.count() == 0:
-            riga = id_text.locator("xpath=ancestor::*[@role='row'][1]")
-        if riga.count() == 0:
-            raise RuntimeError(f"Riga HTML dell'ordine {cid} non individuata")
-
-        checkbox = riga.locator('input[type="checkbox"]').first
-        if checkbox.count() == 0:
-            label = riga.locator("label.p-checkbox, label:has(input[type='checkbox'])").first
-            if label.count():
-                checkbox = label.locator('input[type="checkbox"]').first
-        if checkbox.count() == 0:
-            raise RuntimeError(f"Checkbox dell'ordine {cid} non trovata")
-
-        # Deseleziona eventuali righe precedenti: la selezione deve essere univoca.
-        for i in range(page.locator('table tbody input[type="checkbox"]:checked').count()):
-            chk = page.locator('table tbody input[type="checkbox"]:checked').nth(0)
-            try:
-                chk.uncheck(force=True)
-            except Exception:
-                break
-        if not checkbox.is_checked():
-            try:
-                checkbox.check(force=True)
-            except Exception:
-                checkbox.click(force=True)
-        page.wait_for_timeout(400)
-        if not checkbox.is_checked():
-            raise RuntimeError(f"Ordine {cid} non risulta selezionato")
-
-        crea = page.get_by_role("button", name=re.compile(r"^Crea etichett[ae]$", re.I)).last
-        if crea.count() == 0:
-            crea = page.get_by_text(re.compile(r"^Crea etichett[ae]$", re.I)).last
-        if crea.count() == 0 or not crea.is_visible():
-            raise RuntimeError("Pulsante 'Crea etichette' non trovato")
-        crea.click(force=True)
-        page.wait_for_timeout(900)
-
-        crea_stampa = page.get_by_role("button", name=re.compile(r"Crea e stampa etichetta", re.I)).last
-        if crea_stampa.count() == 0:
-            crea_stampa = page.get_by_text(re.compile(r"^Crea e stampa etichetta$", re.I)).last
-        try:
-            crea_stampa.wait_for(state="visible", timeout=10000)
-        except Exception:
-            pass
-        if crea_stampa.count() == 0 or not crea_stampa.is_visible():
-            raise RuntimeError("Popup successivo: pulsante 'Crea e stampa etichetta' non trovato")
-        crea_stampa.click(force=True)
-        page.wait_for_timeout(1200)
-
-        # Se TikTok presenta il popup di scelta documenti, seleziona soltanto la LDV A5.
-        modal = page.locator('div[role="dialog"]:visible').last
-        scope = modal if modal.count() else page
-        testo_a5 = scope.get_by_text(re.compile(r"Etichetta di spedizione\s*\(\s*A5\s*\)", re.I)).last
-        if testo_a5.count() == 0:
-            testo_a5 = page.get_by_text(re.compile(r"Etichetta di spedizione\s*\(\s*A5\s*\)", re.I)).last
-        try:
-            testo_a5.wait_for(state="visible", timeout=10000)
-        except Exception:
-            pass
-        if testo_a5.count() == 0:
-            raise RuntimeError("Opzione 'Etichetta di spedizione (A5)' non trovata")
-
-        label_a5 = testo_a5.locator("xpath=ancestor::label[1]")
-        if label_a5.count() == 0:
-            label_a5 = testo_a5.locator("xpath=ancestor::*[.//input[@type='checkbox']][1]")
-        check_a5 = label_a5.locator('input[type="checkbox"]').first
-        if label_a5.count() == 0 or check_a5.count() == 0:
-            # Fallback per componenti checkbox custom: checkbox più vicina al testo A5.
-            check_a5 = testo_a5.locator("xpath=preceding::input[@type='checkbox'][1]")
-            label_a5 = check_a5.locator("xpath=ancestor::label[1]") if check_a5.count() else label_a5
-        if check_a5.count() == 0:
-            raise RuntimeError("Checkbox dell'etichetta A5 non individuata")
-
-        if not check_a5.is_checked():
-            area = label_a5.locator(".p-checkbox-box, .p-checkbox-mask").first if label_a5.count() else None
-            if area and area.count() and area.is_visible():
-                area.click(force=True)
-            elif label_a5.count():
-                label_a5.click(force=True)
-            else:
-                check_a5.check(force=True)
-            page.wait_for_timeout(300)
-        if not check_a5.is_checked():
-            raise RuntimeError("Etichetta A5 non risulta selezionata")
-
-        # La LDV va stampata da sola in A5: deseleziona la bolla A6 se preselezionata.
-        testo_a6 = scope.get_by_text(re.compile(r"Bolla di accompagnamento\s*\(\s*A6\s*\)", re.I)).last
-        if testo_a6.count():
-            label_a6 = testo_a6.locator("xpath=ancestor::label[1]")
-            if label_a6.count() == 0:
-                label_a6 = testo_a6.locator("xpath=ancestor::*[.//input[@type='checkbox']][1]")
-            check_a6 = label_a6.locator('input[type="checkbox"]').first if label_a6.count() else testo_a6.locator("xpath=preceding::input[@type='checkbox'][1]")
-            if check_a6.count() and check_a6.is_checked():
-                if label_a6.count():
-                    label_a6.click(force=True)
-                else:
-                    check_a6.uncheck(force=True)
-        if not check_a5.is_checked():
-            raise RuntimeError("LDV A5 non risulta selezionata o il popup non mantiene la selezione")
-
-        btn_stampa = scope.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
-        if btn_stampa.count() == 0:
-            btn_stampa = page.get_by_role("button", name=re.compile(r"^Stampa$", re.I)).last
-        if btn_stampa.count() == 0:
-            raise RuntimeError("Pulsante 'Stampa' per la LDV A5 non trovato")
-
-        # TikTok apre la pagina/anteprima PDF. La scarichiamo con i cookie della
-        # sessione e la inviamo alla Xprinter, evitando un click cieco nel viewer Chrome.
-        risposte_pdf, listener_pdf = registra_risposte_pdf(context)
-        try:
-            with context.expect_page(timeout=20000) as nuova_pagina:
-                btn_stampa.click(force=True)
-            pdf_page = nuova_pagina.value
-            try:
-                dati = recupera_pdf_anteprima(context, pdf_page, risposte_pdf, f"LDV A5 {cid}")
-                with open(ldv_tmp, "wb") as f:
-                    f.write(dati)
-            finally:
-                try:
-                    pdf_page.close()
-                except Exception:
-                    pass
-        finally:
-            context.remove_listener("response", listener_pdf)
-
-        if not pdf_contiene_ordine(ldv_tmp, cid):
-            raise RuntimeError(f"PDF LDV non valido o ID ordine {cid} assente: stampa annullata")
-        os.replace(ldv_tmp, ldv_pdf)
-        esito = stampa_pdf(ldv_pdf, is_ldv=True)
-        print(f"[TIKTOK SELLER] LDV A5 ordine {cid}: PDF verificato, invio Xprinter={esito}.")
-        return esito
-    except Exception as e:
-        if os.path.exists(ldv_tmp):
-            os.remove(ldv_tmp)
-        print(f"[TIKTOK SELLER] Errore creazione/ristampa LDV A5 {cid}: {e}")
+        print(f"[TIKTOK SELLER] Errore stampa bolla {cid}: {e}")
         return False
 
 
@@ -819,56 +672,6 @@ def imposta_vista_tabella_spedisci(page):
             pass
 
 
-def leggi_errori_spedisci_da_tabella(page, ordini):
-    """Legge il testo completo del tooltip di errore mostrato da Angel sulle righe ordine."""
-    errori = {}
-    ids_cercati = {str(o.get("id")) for o in ordini if o.get("id") is not None}
-    righe = page.locator("table tbody tr")
-
-    for idx in range(righe.count()):
-        riga = righe.nth(idx)
-        try:
-            dati = estrai_dati_riga_tiktok(riga)
-            if not dati or str(dati.get("id")) not in ids_cercati:
-                continue
-
-            # Angel può esporre il messaggio nel title nativo oppure negli attributi
-            # usati dal tooltip Bootstrap/jQuery.
-            elementi = riga.locator("[title], [data-original-title], [data-bs-original-title], [aria-label]")
-            messaggi = []
-            for el_idx in range(elementi.count()):
-                el = elementi.nth(el_idx)
-                for attr in ("data-bs-original-title", "data-original-title", "title", "aria-label"):
-                    valore = el.get_attribute(attr)
-                    if valore and valore.strip() and valore.strip() not in messaggi:
-                        messaggi.append(valore.strip())
-
-            testo_tooltip = " ".join(messaggi)
-            if not re.search(r"client error|400 bad request|spedizione non generata|messo la spedizione in errore", testo_tooltip, re.I):
-                # Alcuni tooltip vengono creati soltanto al passaggio del mouse.
-                try:
-                    icona = riga.locator('[title], [data-original-title], [data-bs-original-title], [aria-label]').last
-                    if icona.count() and icona.is_visible():
-                        icona.hover(timeout=1500)
-                        page.wait_for_timeout(250)
-                        tooltip = page.locator('.tooltip:visible, [role="tooltip"]:visible').last
-                        if tooltip.count():
-                            testo_visibile = tooltip.inner_text().strip()
-                            if testo_visibile:
-                                messaggi.append(testo_visibile)
-                except Exception:
-                    pass
-                testo_tooltip = " ".join(messaggi)
-
-            if re.search(r"client error|400 bad request|spedizione non generata|messo la spedizione in errore", testo_tooltip, re.I):
-                errori[str(dati["id"])] = testo_tooltip.strip()
-                print(f"[SPEDISCI] Errore restituito da Angel per ordine {dati['id']}: {testo_tooltip}")
-        except Exception as e:
-            print(f"[SPEDISCI] Lettura tooltip ordine non riuscita: {e}")
-
-    return errori
-
-
 def clicca_spedisci_selezionati(page, num_ordini=1):
     btn = page.locator('button:has-text("Spedisci selezionati"), a:has-text("Spedisci selezionati")').first
     if btn.count() > 0:
@@ -965,6 +768,29 @@ def estrai_dati_riga_tiktok(row):
     }
 
 
+def pdf_file_valido(percorso_pdf):
+    """Controlla che il download sia un PDF leggibile con almeno una pagina."""
+    if not os.path.exists(percorso_pdf) or os.path.getsize(percorso_pdf) <= 500:
+        return False
+    try:
+        with open(percorso_pdf, "rb") as f:
+            if not f.read(5).startswith(b"%PDF-"):
+                return False
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(percorso_pdf)
+            return len(reader.pages) > 0
+        except Exception:
+            import fitz
+            doc = fitz.open(percorso_pdf)
+            valido = len(doc) > 0
+            doc.close()
+            return valido
+    except Exception as e:
+        print(f"[PDF] File PDF non leggibile: {e}")
+        return False
+
+
 def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazione=None):
     """Trova la spedizione per ID ordine, seleziona la riga e scarica la LDV."""
     ldv_path = percorso_destinazione or os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
@@ -1054,11 +880,14 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             btn.click(force=True)
         download = download_info.value
         download.save_as(ldv_path)
-        if not pdf_contiene_ordine(ldv_path, cid, m_tracking.group(1) if m_tracking else tracking):
+        # La riga Angel è già stata individuata tramite corrispondenza ESATTA
+        # dell'ID ordine e selezionata prima del download. La LDV può riportare
+        # il tracking senza stampare l'ID TikTok: non cercare quindi l'ID nel PDF.
+        if not pdf_file_valido(ldv_path):
             os.remove(ldv_path)
-            print(f"[SHIPPINGS] PDF scaricato ma non contiene l'ID {cid}: stampa bloccata.")
+            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
             return False
-        print(f"[SHIPPINGS] LDV ordine {cid} scaricata e verificata: {ldv_path}")
+        print(f"[SHIPPINGS] LDV valida scaricata dalla riga Angel verificata per ordine {cid}: {ldv_path}")
         return True
     except Exception as e:
         if os.path.exists(ldv_path):
@@ -1070,87 +899,6 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             checkbox.uncheck(force=True)
         except Exception:
             pass
-
-
-def normalizza_paese_tiktok(valore):
-    """Restituisce il paese TikTok leggibile, senza righe secondarie."""
-    righe = [x.strip() for x in str(valore or "").splitlines() if x.strip()]
-    return righe[0] if righe else ""
-
-
-def paese_tiktok_italia(valore):
-    paese = re.sub(r"[^a-z]", "", normalizza_paese_tiktok(valore).lower())
-    return paese in {"italia", "italy", "it", "italiait", "italyit"}
-
-
-def paese_tiktok_estero(valore):
-    paese = normalizza_paese_tiktok(valore)
-    if not paese or paese.lower() in {"non rilevato", "non disponibile", "n/d", "n/a", "unknown", "sconosciuto", "-", "—"}:
-        return False
-    return not paese_tiktok_italia(paese)
-
-
-def leggi_ordine_singolo_tiktok_seller(page, cid):
-    """Cerca un ordine specifico in Seller Center e legge le cinque colonne operative."""
-    try:
-        page.goto("https://seller-it.tiktok.com/order?selected_sort=6&tab=all",
-                  wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(2500)
-        if "login" in page.url.lower():
-            raise RuntimeError("sessione Seller Center non autenticata")
-        campo = page.locator(
-            'input[placeholder*="Cerca ID ordine" i], input[placeholder*="ID ordine" i], input[placeholder*="Cerca" i]'
-        ).first
-        if campo.count() == 0:
-            raise RuntimeError("campo ricerca ID ordine non trovato")
-        campo.fill(str(cid))
-        campo.press("Enter")
-        page.wait_for_timeout(1800)
-
-        id_text = page.get_by_text(str(cid), exact=True).last
-        if id_text.count() == 0 or not id_text.is_visible():
-            return None
-        row = id_text.locator("xpath=ancestor::tr[1]")
-        if row.count() == 0:
-            row = id_text.locator("xpath=ancestor::*[@role='row'][1]")
-        cells = row.locator("td, [role='cell'], [role='gridcell']")
-        if row.count() == 0 or cells.count() < 5:
-            raise RuntimeError("le cinque colonne dell'ordine non sono disponibili")
-
-        def cell_text(i):
-            return next((v.strip() for v in cells.nth(i).inner_text().splitlines() if v.strip()), "")
-
-        stato = cell_text(3)
-        paese = cell_text(4)
-        if not stato or not paese:
-            raise RuntimeError(f"stato o paese mancanti per {cid}")
-        stato_norm = re.sub(r"\s+", " ", stato).strip().lower()
-        in_attesa_spedizione = stato_norm.startswith(("in attesa di spedizione", "da evadere"))
-        in_attesa_ritiro = stato_norm.startswith("in attesa di ritiro")
-        in_transito = stato_norm.startswith("in transito")
-        consegnato = stato_norm.startswith(("consegnat", "completat"))
-        annullato = stato_norm.startswith("annullat")
-        trk, corr = leggi_tracking_locale(cid)
-        return {
-            "id": str(cid),
-            "canale": "TikTok",
-            "cliente": cell_text(1),
-            "articoli": cell_text(2),
-            "paese_destinazione": paese,
-            "destinazione_italia": paese_tiktok_italia(paese),
-            "stato_tiktok": stato,
-            "stato_tiktok_norm": stato_norm,
-            "fonte_stato": "TikTok Seller",
-            "stato_verifica": "verificato",
-            "evaso": in_attesa_ritiro or in_transito or consegnato or stato_norm.startswith(("spediti", "spedizione creata", "distinta completata")),
-            "ldv_creata": in_attesa_ritiro or in_transito or consegnato or stato_norm.startswith(("spediti", "spedizione creata", "distinta completata")),
-            "da_spedire": in_attesa_spedizione,
-            "tracking": trk,
-            "corriere": corr,
-        }
-    except Exception as e:
-        print(f"[TIKTOK SELLER] Ricerca singolo ordine {cid} fallita: {e}")
-        return None
 
 
 def leggi_ordini_tiktok_seller(page, con_esito=False):
@@ -1201,13 +949,13 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 elif "cliente" in h or "customer" in h:
                     indici["cliente"] = i
                     if aria and aria.isdigit(): aria_indici["cliente"] = int(aria)
+                elif "articol" in h or "product" in h or "item" in h:
+                    indici["articoli"] = i
+                    if aria and aria.isdigit(): aria_indici["articoli"] = int(aria)
                 elif "stato dell'ordine" in h or "stato dell’ordine" in h or "order status" in h:
                     indici["stato"] = i
                     if aria and aria.isdigit(): aria_indici["stato"] = int(aria)
-                elif any(x in h for x in ("articol", "prodot", "item", "product", "quantit")):
-                    indici["articoli"] = i
-                    if aria and aria.isdigit(): aria_indici["articoli"] = int(aria)
-                elif any(x in h for x in ("paese", "destinazione", "mercato", "country", "ship to", "spedisc")):
+                elif "spedisci a" in h or "ship to" in h or "destinazione" in h:
                     indici["paese"] = i
                     if aria and aria.isdigit(): aria_indici["paese"] = int(aria)
             except Exception:
@@ -1237,77 +985,83 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
             if cid in ordini:
                 continue
 
-            celle = riga.locator('td, [role="cell"], [role="gridcell"]')
+            # Evita il selettore combinato td + role=cell: in Seller Center
+            # spesso la stessa cella soddisfa entrambi e viene contata due volte,
+            # spostando gli indici (in particolare quello dello Stato).
+            celle_role = riga.locator('[role="cell"], [role="gridcell"]')
+            celle = celle_role if celle_role.count() else riga.locator('td')
 
             def leggi_cella(nome):
-                # Preferisce aria-colindex, se TikTok lo espone; altrimenti
-                # usa l'indice ricavato dall'intestazione della tabella.
-                aria_idx = aria_indici.get(nome)
-                if aria_idx is not None:
-                    loc = riga.locator(
-                        f'[role="cell"][aria-colindex="{aria_idx}"], '
-                        f'[role="gridcell"][aria-colindex="{aria_idx}"]'
-                    ).first
-                    if loc.count():
-                        return loc.inner_text().strip()
+                # Abbina prima l'indice aria-colindex dell'intestazione alla
+                # cella della stessa colonna. Il numero di colonna della griglia
+                # può non coincidere con la posizione fisica della cella.
+                aria_target = aria_indici.get(nome)
+                if aria_target is not None:
+                    try:
+                        # Cerca l'indice ARIA solo nel tipo di cella scelto
+                        # sopra, così la stessa cella non viene duplicata.
+                        cella_aria = celle.locator(f'[aria-colindex="{aria_target}"]').first
+                        if cella_aria.count():
+                            valore = cella_aria.inner_text().strip()
+                            if valore:
+                                return valore
+                    except Exception:
+                        pass
+
+                # Se Seller Center non espone aria-colindex sulle celle,
+                # usa la posizione individuata leggendo le intestazioni.
                 indice = indici.get(nome)
+                if indice is None and nome == "stato":
+                    # La colonna Stato di Seller Center in alcune versioni non
+                    # espone un'intestazione leggibile. È comunque la cella
+                    # immediatamente successiva ad Articoli e precedente a
+                    # Spedisci a. La leggiamo come testo semplice, senza
+                    # controllare o confrontare il contenuto.
+                    indice_articoli = indici.get("articoli")
+                    indice_paese = indici.get("paese")
+                    candidati = []
+                    if indice_articoli is not None:
+                        candidati.append(indice_articoli + 1)
+                    if indice_paese is not None:
+                        candidati.append(indice_paese - 1)
+                    for candidato in candidati:
+                        if 0 <= candidato < celle.count():
+                            valore = celle.nth(candidato).inner_text().strip()
+                            if valore:
+                                return valore
                 if indice is not None and indice < celle.count():
                     return celle.nth(indice).inner_text().strip()
-                # Fallback coerente con le colonne mostrate da Seller Center:
-                # Ordine, Cliente, Articoli, Stato dell'ordine, Paese di destinazione.
-                fallback = {"ordine": 0, "cliente": 1, "articoli": 2, "stato": 3, "paese": 4}.get(nome)
-                if fallback is not None and fallback < celle.count():
-                    return celle.nth(fallback).inner_text().strip()
                 return ""
 
             cliente_raw = leggi_cella("cliente")
             articoli_raw = leggi_cella("articoli")
             stato_raw = leggi_cella("stato")
             paese_raw = leggi_cella("paese")
-            # Si leggono soltanto le cinque colonne richieste da Seller Center:
-            # ID ordine, cliente, articoli, stato e paese di destinazione.
+            # Nelle celle Cliente/Stato possono esserci righe secondarie:
+            # prendiamo la prima riga, cioè il valore principale visibile.
             cliente = next((x.strip() for x in cliente_raw.splitlines() if x.strip()), "")
             articoli = next((x.strip() for x in articoli_raw.splitlines() if x.strip()), "")
             stato = next((x.strip() for x in stato_raw.splitlines() if x.strip()), "")
-            paese = normalizza_paese_tiktok(paese_raw)
+            paese = next((x.strip() for x in paese_raw.splitlines() if x.strip()), "")
 
-            if not cliente or not stato or not paese:
+            # Lo stato viene acquisito come semplice testo, senza validarlo
+            # durante la lettura. Le regole sugli stati sono applicate nel pannello.
+            if not cliente or not articoli or not paese:
                 print(
                     f"[TIKTOK SELLER] Lettura incompleta ordine {cid}: "
-                    f"cliente={cliente!r}, stato={stato!r}, paese={paese!r}."
+                    f"cliente={cliente!r}, articoli={articoli!r}, stato={stato!r}, paese={paese!r}."
                 )
                 continue
 
             celle_stato_lette += 1
             righe_ordine_lette += 1
-            stato_norm = re.sub(r"\s+", " ", stato).strip().lower()
-
-            # Conserviamo la dicitura originale in stato_tiktok. La forma
-            # normalizzata serve soltanto alle regole operative interne.
-            in_attesa_spedizione = stato_norm.startswith(("in attesa di spedizione", "da evadere"))
-            in_attesa_ritiro = stato_norm.startswith("in attesa di ritiro")
-            in_transito = stato_norm.startswith("in transito")
-            consegnato = stato_norm.startswith(("consegnat", "completat"))
-            annullato = stato_norm.startswith("annullat")
-
-            trk_locale, corr_locale = leggi_tracking_locale(cid)
+            # Nel JSON TikTok conserviamo esclusivamente i cinque campi richiesti.
             ordini[cid] = {
                 "id": cid,
-                "canale": "TikTok",
                 "cliente": cliente,
                 "articoli": articoli,
-                "paese_destinazione": paese,
-                "destinazione_italia": paese_tiktok_italia(paese),
-                "totale": "",
-                "evaso": in_attesa_ritiro or in_transito or consegnato or stato_norm.startswith(("spediti", "spedizione creata", "distinta completata")),
-                "ldv_creata": in_attesa_ritiro or in_transito or consegnato or stato_norm.startswith(("spediti", "spedizione creata", "distinta completata")),
-                "da_spedire": in_attesa_spedizione,
                 "stato_tiktok": stato,
-                "stato_tiktok_norm": stato_norm,
-                "fonte_stato": "TikTok Seller",
-                "stato_verifica": "verificato",
-                "tracking": trk_locale,
-                "corriere": corr_locale,
+                "paese_destinazione": paese,
             }
 
         conteggio_stati = {}
@@ -1327,11 +1081,11 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
     # attraversata e tutti gli ordini acquisiti hanno cliente e stato.
     # Una tabella vuota/non caricata o righe con dati essenziali mancanti
     # restano invece una lettura non valida, così lo storico non viene cancellato.
-    esito_ok = bool(ordini) and celle_stato_lette == len(ordini)
+    esito_ok = bool(ordini) and righe_ordine_lette == len(ordini)
     if not esito_ok:
         print(
             f"[TIKTOK SELLER] Lettura INCOMPLETA: ordini={len(ordini)}, "
-            f"celle_stato_lette={celle_stato_lette}; storico precedente protetto."
+            f"righe_ordine_lette={righe_ordine_lette}; storico precedente protetto."
         )
     else:
         print(
@@ -1441,141 +1195,102 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                         o["_ldv_stampata"] = False
                                         print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
 
-            # --- 2. ORDINI TIKTOK: tutti i Paesi passano dal flusso Angel/Spedisci ---
-            gestito_singolo_tiktok = False
-            ids_tiktok_verificati = set()
-            ids_tiktok_da_evadere = set()
-            lettura_seller_ok = False
-
-            if target_singolo is None:
-                ordini_seller, lettura_seller_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
-                if lettura_seller_ok:
-                    # I riferimenti restano quelli letti da Seller Center: ID, cliente,
-                    # articoli, stato dell'ordine e Paese di destinazione.
-                    # Il Paese serve a verificare la destinazione, non a escludere gli esteri.
-                    ids_tiktok_verificati = {
-                        str(o.get("id")) for o in ordini_seller
-                        if str(o.get("paese_destinazione") or "").strip()
-                    }
-                    ids_tiktok_da_evadere = {
-                        str(o.get("id")) for o in ordini_seller
-                        if str(o.get("paese_destinazione") or "").strip() and o.get("da_spedire")
-                    }
-                    print(f"[TIKTOK] Ordini di tutti i Paesi in attesa di evasione: {sorted(ids_tiktok_da_evadere)}")
-                else:
-                    print("[TIKTOK] Lettura Seller Center incompleta: nessuna evasione automatica avviata.")
-
-            elif isinstance(target_singolo, str):
-                ordine_seller = leggi_ordine_singolo_tiktok_seller(page, target_singolo)
-                gestito_singolo_tiktok = True
-                if not ordine_seller:
-                    print(f"[TIKTOK] Ordine {target_singolo}: impossibile verificare Paese e stato su Seller Center. Operazione bloccata.")
-                elif not str(ordine_seller.get("paese_destinazione") or "").strip():
-                    print(f"[TIKTOK] Ordine {target_singolo}: Paese non verificato. Operazione bloccata.")
-                else:
-                    stato_singolo = str(ordine_seller.get("stato_tiktok_norm") or ordine_seller.get("stato_tiktok", "")).strip().lower()
-                    if stato_singolo.startswith("annullat") or stato_singolo.startswith(("in transito", "consegnat", "completat")):
-                        if is_ristampa and not stato_singolo.startswith(("in transito", "consegnat", "completat")):
-                            ids_tiktok_verificati.add(str(target_singolo))
-                            gestito_singolo_tiktok = False
-                        else:
-                            print(f"[TIKTOK] Ordine {target_singolo}: stato '{stato_singolo}', nuova evasione non consentita.")
-                    elif ordine_seller.get("da_spedire") or is_ristampa:
-                        ids_tiktok_verificati.add(str(target_singolo))
-                        ids_tiktok_da_evadere.add(str(target_singolo))
-                        gestito_singolo_tiktok = False
+            # --- 2. LATO TIKTOK: prima Angel, poi LDV, infine bolla Seller ---
+            if not target_singolo or isinstance(target_singolo, str):
+                if tipo_stampa == "bolla" and isinstance(target_singolo, str):
+                    print(f"[TIKTOK] Verifica stato Seller prima della ristampa bolla {target_singolo}.")
+                    ordini_seller, lettura_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
+                    ordine_seller = next((x for x in ordini_seller if str(x.get("id")) == str(target_singolo)), None)
+                    stato_corrente = str((ordine_seller or {}).get("stato_tiktok", "")).lower()
+                    if not lettura_ok or not ordine_seller or stato_corrente in ("in transito", "annullato", "non verificato"):
+                        print(f"[TIKTOK] RISTAMPA BOLLA BLOCCATA per {target_singolo}: stato attuale '{stato_corrente or 'non verificato'}'.")
+                        esito_bolla = False
                     else:
-                        print(f"[TIKTOK] Ordine {target_singolo}: stato '{stato_singolo}', non risulta da evadere.")
-
-            # --- 3. TUTTI GLI ORDINI TIKTOK VERIFICATI: flusso Angel/Spedisci ---
-            if ((target_singolo is None and ids_tiktok_da_evadere)
-                    or (isinstance(target_singolo, str) and not gestito_singolo_tiktok)):
-                page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                page.wait_for_timeout(2500)
-                if not assicura_login_spedisci(page):
-                    raise RuntimeError("Login Spedisci.online non riuscito: flusso TikTok interrotto")
-                if "/tiktok" not in page.url:
+                        esito_bolla = stampa_ddt_tiktok_seller(page, context, target_singolo)
+                    tiktok_elaborati.append({"id": target_singolo, "cliente": "", "bolla_stampata": esito_bolla})
+                else:
                     page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                    page.wait_for_timeout(2000)
-
-                if not is_ristampa:
-                    if not importa_ordini_spedisci(page, "tiktok"):
-                        raise RuntimeError("Importazione TikTok su Angel non riuscita")
-
-                imposta_vista_tabella_spedisci(page)
-                righe_tt = page.locator("table tbody tr")
-                selezionati = []
-                visti = set()
-                for idx in range(righe_tt.count()):
-                    riga = righe_tt.nth(idx)
-                    info = estrai_dati_riga_tiktok(riga)
-                    if not info or info["id"] in visti:
-                        continue
-                    visti.add(info["id"])
-                    if isinstance(target_singolo, str) and info["id"] != target_singolo:
-                        continue
-                    if info["id"] not in ids_tiktok_verificati:
-                        print(f"[TIKTOK] Ordine {info['id']} ignorato da Angel: Paese non verificato su Seller Center.")
-                        continue
-                    if target_singolo is None and info["id"] not in ids_tiktok_da_evadere:
-                        continue
-                    if is_ristampa:
-                        selezionati.append(info)
-                        continue
-                    if not info.get("da_spedire"):
-                        continue
-                    chk = riga.locator('input[type="checkbox"]').first
-                    if chk.count() == 0 or not chk.is_enabled():
-                        print(f"[TIKTOK] Checkbox non disponibile per {info['id']}: ordine ignorato.")
-                        continue
-                    chk.check(force=True)
-                    info["_checkbox_selezionata"] = True
-                    selezionati.append(info)
-
-                print(f"[TIKTOK] Ordini TikTok di tutti i Paesi selezionati su Angel: {[x['id'] for x in selezionati]}")
-                if selezionati and not is_ristampa:
-                    clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
-                    # Prima di aprire la pagina delle LDV, recupera gli eventuali
-                    # messaggi completi mostrati dal punto esclamativo in Angel.
-                    errori_spedisci = leggi_errori_spedisci_da_tabella(page, selezionati)
-                    for info in selezionati:
-                        errore = errori_spedisci.get(str(info.get("id")))
-                        if errore:
-                            info["errore_spedisci"] = errore
-                            mostra_popup(f"Ordine {info['id']} - LDV NON GENERATA\n\n{errore}")
-
-                if selezionati and tipo_stampa in ("tutto", "ldv"):
-                    page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_timeout(2500)
-                    for info in selezionati:
-                        cid = info["id"]
-                        ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                        ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
-                        if os.path.exists(ldv_tmp):
-                            os.remove(ldv_tmp)
-                        scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
-                        if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
-                            os.replace(ldv_tmp, ldv_path)
-                            info["ldv_scaricata"] = True
-                            info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
-                        else:
+                    if not assicura_login_spedisci(page):
+                        raise RuntimeError("Login Spedisci.online non riuscito: flusso TikTok interrotto")
+                    if "/tiktok" not in page.url:
+                        page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                        page.wait_for_timeout(2000)
+
+                    if not is_ristampa:
+                        if not importa_ordini_spedisci(page, "tiktok"):
+                            raise RuntimeError("Importazione TikTok su Angel non riuscita")
+
+                    imposta_vista_tabella_spedisci(page)
+                    righe_tt = page.locator("table tbody tr")
+                    selezionati = []
+                    visti = set()
+                    paesi_non_italiani = ("germany", "deutschland", "germania", "france", "francia", "españa", "spain", "spagna", "belgium", "belgio", "netherlands", "paesi bassi", "austria", "portugal", "portogallo", "poland", "polonia", "switzerland", "svizzera", "romania", "greece", "grecia", "ireland", "irlanda", "united kingdom", "regno unito", "croatia", "croazia")
+                    for idx in range(righe_tt.count()):
+                        riga = righe_tt.nth(idx)
+                        info = estrai_dati_riga_tiktok(riga)
+                        if not info or info["id"] in visti:
+                            continue
+                        visti.add(info["id"])
+                        if isinstance(target_singolo, str) and info["id"] != target_singolo:
+                            continue
+                        testo_riga = riga.inner_text().lower()
+                        if any(paese in testo_riga for paese in paesi_non_italiani):
+                            print(f"[TIKTOK] Ordine {info['id']} escluso: destinazione estera rilevata nella riga Angel.")
+                            continue
+                        if is_ristampa:
+                            selezionati.append(info)
+                            continue
+                        if not info.get("da_spedire"):
+                            continue
+                        chk = riga.locator('input[type="checkbox"]').first
+                        if chk.count() == 0 or not chk.is_enabled():
+                            print(f"[TIKTOK] Checkbox non disponibile per {info['id']}: ordine ignorato.")
+                            continue
+                        chk.check(force=True)
+                        info["_checkbox_selezionata"] = True
+                        selezionati.append(info)
+
+                    print(f"[TIKTOK] Ordini importati da Angel e selezionati: {[x['id'] for x in selezionati]}")
+                    if selezionati and not is_ristampa:
+                        clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
+
+                    # Prima di scaricare/stampare la LDV, la spedizione deve esistere
+                    # nella Lista Spedizioni con lo stesso ID ordine.
+                    if selezionati and tipo_stampa in ("tutto", "ldv"):
+                        page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="domcontentloaded", timeout=30000)
+                        page.wait_for_timeout(2500)
+                        for info in selezionati:
+                            cid = info["id"]
+                            ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+                            ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
                             if os.path.exists(ldv_tmp):
                                 os.remove(ldv_tmp)
-                            info["ldv_scaricata"] = False
-                            info["ldv_stampata"] = False
-                            info["stato_evasione"] = "Spedizione non trovata o LDV non verificata su Angel"
-                            print(f"[TIKTOK] {cid}: LDV non disponibile/verificata. Bolla TikTok NON avviata.")
+                            scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
+                            if scaricata and pdf_file_valido(ldv_tmp):
+                                os.replace(ldv_tmp, ldv_path)
+                                info["ldv_scaricata"] = True
+                                info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
+                            else:
+                                if os.path.exists(ldv_tmp):
+                                    os.remove(ldv_tmp)
+                                info["ldv_scaricata"] = False
+                                info["ldv_stampata"] = False
+                                info["stato_evasione"] = "Spedizione non trovata o LDV non verificata su Angel"
+                                print(f"[TIKTOK] {cid}: LDV non disponibile/verificata. Bolla TikTok NON avviata.")
 
-                if selezionati and tipo_stampa in ("tutto", "bolla"):
-                    for info in selezionati:
-                        if tipo_stampa == "tutto" and not info.get("ldv_stampata"):
-                            info["bolla_stampata"] = False
+                    # Soltanto dopo il completamento della fase Angel si apre TikTok,
+                    # direttamente su Spediti, per stampare la bolla dell'ordine evaso.
+                    if selezionati and tipo_stampa in ("tutto", "bolla"):
+                        for info in selezionati:
+                            if tipo_stampa == "tutto" and not info.get("ldv_stampata"):
+                                info["bolla_stampata"] = False
+                                tiktok_elaborati.append(info)
+                                continue
+                            info["bolla_stampata"] = stampa_ddt_tiktok_seller(page, context, info["id"])
                             tiktok_elaborati.append(info)
-                            continue
-                        info["bolla_stampata"] = stampa_ddt_tiktok_seller(page, context, info["id"])
-                        tiktok_elaborati.append(info)
-                else:
-                    tiktok_elaborati.extend(selezionati)
+                    else:
+                        tiktok_elaborati.extend(selezionati)
 
             context.close()
 
@@ -1666,60 +1381,26 @@ def sincronizza_dashboard_web(orders_shopify):
     except Exception as e:
         print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
 
-    # Se la lettura di Tutti gli ordini fallisce, conserva lo storico senza sovrascriverlo.
-    tiktok_per_id = {}
-    if not lettura_seller_ok:
-        for o in ordini_precedenti:
-            if str(o.get("canale", "")).lower() == "tiktok" and o.get("id"):
-                oid = str(o.get("id"))
-                tiktok_per_id[oid] = o
+    # TikTok: nel JSON vengono salvati soltanto i cinque campi richiesti.
+    # Se la lettura Seller Center fallisce, conserva i record TikTok precedenti,
+    # ripulendoli comunque dai vecchi campi aggiuntivi.
+    def record_tiktok_minimo(o):
+        return {
+            "id": str(o.get("id", "")),
+            "cliente": str(o.get("cliente", "")),
+            "articoli": str(o.get("articoli", "")),
+            "stato_tiktok": str(o.get("stato_tiktok", "")),
+            "paese_destinazione": str(o.get("paese_destinazione", "")),
+        }
 
-    # Solo una lettura riuscita di Tutti gli ordini aggiorna gli stati TikTok.
-    for ordine_tt in lista_tt:
-        oid = str(ordine_tt.get("id"))
-        precedente = tiktok_per_id.get(oid, {})
-        if ordine_tt.get("fonte_stato") == "TikTok Seller" and lettura_seller_ok:
-            # Lo stato mostrato nel pannello resta identico al testo TikTok;
-            # la normalizzazione viene usata esclusivamente per le regole interne.
-            stato_seller = str(ordine_tt.get("stato_tiktok_norm") or ordine_tt.get("stato_tiktok", "")).strip().lower()
-            ordine_tt["stato_verifica"] = "verificato" if stato_seller else "non_verificato"
-            if stato_seller.startswith(("in attesa di spedizione", "da evadere")):
-                ordine_tt.update(evaso=False, ldv_creata=False, da_spedire=True)
-            elif stato_seller.startswith(("in attesa di ritiro", "in transito", "consegnat", "completat", "spediti", "spedizione creata", "distinta completata")):
-                ordine_tt.update(evaso=True, ldv_creata=True, da_spedire=False)
-            elif stato_seller.startswith("annullat"):
-                # L'ordine annullato resta visibile ma non è evadibile.
-                ordine_tt.update(evaso=False, ldv_creata=False, da_spedire=False)
-            else:
-                # Gli altri stati restano riportati pari pari e non vengono
-                # forzati in una categoria operativa non verificata.
-                ordine_tt.setdefault("evaso", False)
-                ordine_tt.setdefault("ldv_creata", False)
-                ordine_tt.setdefault("da_spedire", False)
-        else:
-            # Lettura incompleta o ordine presente solo su Spedisci: conserva lo storico.
-            if precedente:
-                ordine_tt["evaso"] = bool(precedente.get("evaso", False))
-                ordine_tt["ldv_creata"] = bool(precedente.get("ldv_creata", False))
-                ordine_tt["da_spedire"] = bool(precedente.get("da_spedire", False))
-                ordine_tt["stato_tiktok"] = precedente.get("stato_tiktok", "Non verificato")
-            else:
-                ordine_tt["evaso"] = False
-                ordine_tt["ldv_creata"] = False
-                ordine_tt["da_spedire"] = False
-                ordine_tt["stato_tiktok"] = "Non verificato"
-            ordine_tt["stato_verifica"] = "non_verificato"
-        tiktok_per_id[oid] = ordine_tt
+    if lettura_seller_ok:
+        lista_tt_completa = [record_tiktok_minimo(o) for o in lista_tt]
+    else:
+        precedenti_tt = [o for o in ordini_precedenti
+                         if str(o.get("id", "")).startswith("57")]
+        lista_tt_completa = [record_tiktok_minimo(o) for o in precedenti_tt]
 
-    # Mantieni TUTTI gli ordini TikTok, inclusi quelli annullati.
-    # Gli annullati restano visibili nello storico ma non sono evadibili.
-    lista_tt_completa = list(tiktok_per_id.values())
-    annullati_presenti = sum(
-        1 for o in lista_tt_completa
-        if str(o.get("stato_tiktok", "")).strip().lower() == "annullato"
-        and o.get("stato_verifica") == "verificato"
-    )
-    print(f"[SYNC TIKTOK] Acquisiti={len(lista_tt)}; mantenuti={len(lista_tt_completa)}; annullati inclusi={annullati_presenti}; lettura_ok={lettura_seller_ok}")
+    print(f"[SYNC TIKTOK] Acquisiti={len(lista_tt)}; salvati={len(lista_tt_completa)}; lettura_ok={lettura_seller_ok}")
     tutti_ordini = lista_tt_completa + lista_shop
 
     def chiave_data_ordine(ordine):
@@ -1738,7 +1419,7 @@ def sincronizza_dashboard_web(orders_shopify):
     tutti_ordini = lista_tt_completa + lista_shop
 
     content_b64 = base64.b64encode(
-        json.dumps({"orders": tutti_ordini, "tiktok_seller_sync_ok": lettura_seller_ok}, ensure_ascii=False, indent=2).encode("utf-8")
+        json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
     ).decode()
     payload = {
         "message": "Aggiornamento elenco ordini Shopify + TikTok",
@@ -1760,7 +1441,7 @@ def tiktok_ordine_annullato_in_dashboard(order_id):
         contenuto = base64.b64decode(dati.get("content", "")).decode("utf-8")
         ordini = json.loads(contenuto).get("orders", [])
         ordine = next((o for o in ordini if str(o.get("id", "")) == str(order_id)
-                       and str(o.get("canale", "")).lower() == "tiktok"), None)
+                       and str(o.get("id", "")).startswith("57")), None)
         # Se un ordine risulta annullato nello storico, blocca ogni ristampa
         # anche quando l'ultimo aggiornamento non è riuscito a verificare la pagina.
         return bool(ordine and str(ordine.get("stato_tiktok", "")).strip().lower() == "annullato")
