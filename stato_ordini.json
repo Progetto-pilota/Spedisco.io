@@ -141,6 +141,19 @@
       "paese_destinazione": "Italia"
     },
     {
+      "id": "1038",
+      "canale": "Shopify",
+      "cliente": "simona bambina",
+      "data": "2026-12-16",
+      "totale": "44.50 EUR",
+      "ldv_creata": true,
+      "evaso": true,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1037",
       "canale": "Shopify",
       "cliente": "Silvia Sciurba",
@@ -476,19 +489,6 @@
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "179008250734667",
-      "corriere": "BRT"
-    },
-    {
-      "id": "1010",
-      "canale": "Shopify",
-      "cliente": "Anna isabella Cavalli",
-      "data": "2026-10-17",
-      "totale": "28.50 EUR",
-      "ldv_creata": true,
-      "evaso": true,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "179116250715339",
       "corriere": "BRT"
     }
   ]
