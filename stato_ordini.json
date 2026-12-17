@@ -141,6 +141,19 @@
       "paese_destinazione": "Italia"
     },
     {
+      "id": "1039",
+      "canale": "Shopify",
+      "cliente": "Valerio Mestici",
+      "data": "2026-12-17",
+      "totale": "19.50 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "authorized",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1038",
       "canale": "Shopify",
       "cliente": "simona bambina",
