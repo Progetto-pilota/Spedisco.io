@@ -146,12 +146,12 @@
       "cliente": "Valerio Mestici",
       "data": "2026-12-17",
       "totale": "19.50 EUR",
-      "ldv_creata": false,
-      "evaso": false,
+      "ldv_creata": true,
+      "evaso": true,
       "rimborsato": false,
-      "stato_pagamento": "authorized",
-      "tracking": "",
-      "corriere": ""
+      "stato_pagamento": "paid",
+      "tracking": "CK664413159",
+      "corriere": "GLS"
     },
     {
       "id": "1038",
