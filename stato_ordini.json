@@ -141,6 +141,19 @@
       "paese_destinazione": "Italia"
     },
     {
+      "id": "1040",
+      "canale": "Shopify",
+      "cliente": "Loredana Rallo",
+      "data": "2026-12-18",
+      "totale": "68.00 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "authorized",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1039",
       "canale": "Shopify",
       "cliente": "Valerio Mestici",
