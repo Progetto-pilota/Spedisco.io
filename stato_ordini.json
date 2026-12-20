@@ -141,6 +141,32 @@
       "paese_destinazione": "Italia"
     },
     {
+      "id": "1042",
+      "canale": "Shopify",
+      "cliente": "Giada Felline",
+      "data": "2026-12-20",
+      "totale": "50.00 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "authorized",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
+      "id": "1041",
+      "canale": "Shopify",
+      "cliente": "Barbara Ferrito",
+      "data": "2026-12-20",
+      "totale": "53.00 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "authorized",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1040",
       "canale": "Shopify",
       "cliente": "Loredana Rallo",
