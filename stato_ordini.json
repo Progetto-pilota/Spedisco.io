@@ -149,7 +149,7 @@
       "ldv_creata": false,
       "evaso": false,
       "rimborsato": false,
-      "stato_pagamento": "authorized",
+      "stato_pagamento": "paid",
       "tracking": "",
       "corriere": ""
     },
@@ -159,12 +159,12 @@
       "cliente": "Barbara Ferrito",
       "data": "2026-12-20",
       "totale": "53.00 EUR",
-      "ldv_creata": false,
-      "evaso": false,
+      "ldv_creata": true,
+      "evaso": true,
       "rimborsato": false,
-      "stato_pagamento": "authorized",
-      "tracking": "",
-      "corriere": ""
+      "stato_pagamento": "paid",
+      "tracking": "CK664438615",
+      "corriere": "GLS"
     },
     {
       "id": "1040",
@@ -172,12 +172,12 @@
       "cliente": "Loredana Rallo",
       "data": "2026-12-18",
       "totale": "68.00 EUR",
-      "ldv_creata": false,
-      "evaso": false,
+      "ldv_creata": true,
+      "evaso": true,
       "rimborsato": false,
-      "stato_pagamento": "authorized",
-      "tracking": "",
-      "corriere": ""
+      "stato_pagamento": "paid",
+      "tracking": "CK664438613",
+      "corriere": "GLS"
     },
     {
       "id": "1039",
