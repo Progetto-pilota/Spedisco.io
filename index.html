@@ -160,8 +160,9 @@ function renderizzaTabella(ordini) {
     const btnAttr = (rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && !pronto && !tiktokDaSpedire))
       ? 'disabled style="opacity:.55;cursor:not-allowed;"'
       : `onclick="avvia('${cmdArg}')"`;
-    html += `<tr>
-      <td><b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#666; font-size:12px;">${o.data || ""}</span></td>
+    const dataOrdine = o.data || o.data_ordine || o.created_at || o.create_time || o.date || "Data N/D";
+      html += `<tr>
+      <td><b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#475569; font-size:12px;">📅 ${dataOrdine}</span></td>
       <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:12px;">${isTikTok ? (o.articoli || "") : (o.totale || "")}</span></td>
       <td>${badge}</td>
       <td><button class="btn-row" ${btnAttr}>${btnLabel}</button></td>
