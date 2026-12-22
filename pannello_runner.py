@@ -1053,15 +1053,23 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 )
                 continue
 
+                        m_data = re.search(
+                r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?|\d{4}-\d{2}-\d{2}(?:[T\s]+\d{2}:\d{2}(?::\d{2})?)?)\b",
+                testo_riga,
+            )
+            data_ordine = m_data.group(1).strip() if m_data else ""
+
             celle_stato_lette += 1
             righe_ordine_lette += 1
-            # Nel JSON TikTok conserviamo esclusivamente i cinque campi richiesti.
             ordini[cid] = {
                 "id": cid,
+                "data": data_ordine,
                 "cliente": cliente,
                 "articoli": articoli,
                 "stato_tiktok": stato,
                 "paese_destinazione": paese,
+            }
+
             }
 
         conteggio_stati = {}
