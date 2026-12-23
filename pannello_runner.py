@@ -1321,11 +1321,11 @@ def sincronizza_dashboard_web(orders_shopify):
     # non importa ordini. La fonte degli stati TikTok è esclusivamente Seller Center.
     try:
                with sync_playwright() as p:
-            browser = p.chromium.connect_over_cdp("http://localhost:9222")
-            context = browser.contexts[0]
-            page = context.new_page()
-            ord_seller_list, lettura_seller_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
-            for ord_seller in ord_seller_list:
+                    browser = p.chromium.connect_over_cdp("http://localhost:9222")
+                    context = browser.contexts[0]
+                    page = context.new_page()
+                    ord_seller_list, lettura_seller_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
+              for ord_seller in ord_seller_list:
                 if ord_seller["id"] not in visti_tt:
                     visti_tt.add(ord_seller["id"])
                     lista_tt.append(ord_seller)
