@@ -1110,7 +1110,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
 
     tiktok_elaborati = []
     shopify_elaborati = []
-
+    if True:
         with sync_playwright() as p:
             browser = p.chromium.connect_over_cdp("http://localhost:9222")
             context = browser.contexts[0]
