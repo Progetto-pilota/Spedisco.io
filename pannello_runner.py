@@ -1069,9 +1069,7 @@ def leggi_ordini_tiktok_seller(page, con_esito=False):
                 "stato_tiktok": stato,
                 "paese_destinazione": paese,
             }
-
-            }
-
+           
         conteggio_stati = {}
         for ordine in ordini.values():
             stato_contato = ordine.get("stato_tiktok", "")
