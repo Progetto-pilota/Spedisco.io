@@ -1329,7 +1329,7 @@ def sincronizza_dashboard_web(orders_shopify):
                     if ord_seller["id"] not in visti_tt:
                         visti_tt.add(ord_seller["id"])
                         lista_tt.append(ord_seller)
-                page.close()
+               page.close()
 
     except Exception as e:
         print(f"[SYNC] Errore lettura TikTok Seller: {e}")
