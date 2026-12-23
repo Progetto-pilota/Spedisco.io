@@ -1111,15 +1111,10 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
     tiktok_elaborati = []
     shopify_elaborati = []
 
-    if os.path.exists(PROFILE_DIR):
         with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(
-                PROFILE_DIR,
-                channel="chrome",
-                headless=False,
-                args=["--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage"],
-            )
-            page = context.pages[0] if context.pages else context.new_page()
+        browser = p.chromium.connect_over_cdp("http://localhost:9222")
+        context = browser.contexts[0]
+        page = context.new_page()
 
             # --- 1. LATO SHOPIFY (/shopify) ---
             if not target_singolo or isinstance(target_singolo, dict):
