@@ -1458,6 +1458,21 @@ def tiktok_ordine_annullato_in_dashboard(order_id):
         print(f"[TIKTOK] Impossibile verificare lo stato annullato per {order_id}: {e}")
         return False
 
+if __name__ == "__main__":
+    import socket, subprocess, time
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if s.connect_ex(("127.0.0.1", 9222)) != 0:
+            print("[AVVIO] Porta 9222 chiusa: avvio automatico di Microsoft Edge...")
+            subprocess.Popen([
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                "--remote-debugging-port=9222",
+                r"--user-data-dir=C:\edge-debug",
+                "https://tiktok.com"
+            ])
+            time.sleep(5)
+
+
+
 
 if __name__ == "__main__":
     arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
@@ -1513,15 +1528,3 @@ if __name__ == "__main__":
             sincronizza_dashboard_web(get_shopify_orders())
 
 
-if __name__ == "__main__":
-    import socket, subprocess, time
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        if s.connect_ex(("127.0.0.1", 9222)) != 0:
-            print("[AVVIO] Porta 9222 chiusa: avvio automatico di Microsoft Edge...")
-            subprocess.Popen([
-                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-                "--remote-debugging-port=9222",
-                r"--user-data-dir=C:\edge-debug",
-                "https://tiktok.com"
-            ])
-            time.sleep(5)
