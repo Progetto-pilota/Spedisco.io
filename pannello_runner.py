@@ -1323,16 +1323,21 @@ def sincronizza_dashboard_web(orders_shopify):
     # Aggiorna lista è una sincronizzazione di sola lettura: non apre Angel e
     # non importa ordini. La fonte degli stati TikTok è esclusivamente Seller Center.
     try:
-               with sync_playwright() as p:
+                with sync_playwright() as p:
                     browser = p.chromium.connect_over_cdp("http://localhost:9222")
                     context = browser.contexts[0]
                     page = context.new_page()
+                try:
                     ord_seller_list, lettura_seller_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
-               for ord_seller in ord_seller_list:
+                for ord_seller in ord_seller_list:
                     if ord_seller["id"] not in visti_tt:
                         visti_tt.add(ord_seller["id"])
                         lista_tt.append(ord_seller)
-               page.close()
+            finally:
+                try:
+                    page.close()
+                except Exception:
+                    pass
 
     except Exception as e:
         print(f"[SYNC] Errore lettura TikTok Seller: {e}")
