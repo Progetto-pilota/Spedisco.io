@@ -1487,6 +1487,7 @@ if __name__ == "__main__":
         cid_cercato = re.sub(r"(?i)^(ristampa|ldv|bolla)[:_\s-]*", "", comando).replace("#", "").strip()
         is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
         print(f"[AVVIO] ID estratto: '{cid_cercato}' | TikTok: {is_tiktok_id} | Tipo stampa: {tipo_stampa}")
+        
 
         if is_tiktok_id:
             if is_ristampa and tiktok_ordine_annullato_in_dashboard(cid_cercato):
@@ -1510,3 +1511,17 @@ if __name__ == "__main__":
 
         if not is_ristampa:
             sincronizza_dashboard_web(get_shopify_orders())
+
+
+if __name__ == "__main__":
+    import socket, subprocess, time
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if s.connect_ex(("127.0.0.1", 9222)) != 0:
+            print("[AVVIO] Porta 9222 chiusa: avvio automatico di Microsoft Edge...")
+            subprocess.Popen([
+                r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                "--remote-debugging-port=9222",
+                r"--user-data-dir=C:\edge-debug",
+                "https://tiktok.com"
+            ])
+            time.sleep(5)
