@@ -529,19 +529,6 @@
       "stato_pagamento": "paid",
       "tracking": "179123250739421",
       "corriere": "BRT"
-    },
-    {
-      "id": "1011",
-      "canale": "Shopify",
-      "cliente": "Catia Simone",
-      "data": "2026-10-26",
-      "totale": "100.00 EUR",
-      "ldv_creata": true,
-      "evaso": true,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "179008250734667",
-      "corriere": "BRT"
     }
   ]
 }
