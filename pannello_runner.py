@@ -1458,21 +1458,18 @@ def tiktok_ordine_annullato_in_dashboard(order_id):
         print(f"[TIKTOK] Impossibile verificare lo stato annullato per {order_id}: {e}")
         return False
 
-if __name__ == "__main__":
+    if __name__ == "__main__":
     import socket, subprocess, time
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         if s.connect_ex(("127.0.0.1", 9222)) != 0:
             print("[AVVIO] Porta 9222 chiusa: avvio automatico di Google Chrome...")
-        subprocess.Popen([
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            "--remote-debugging-port=9222",
-            r"--user-data-dir=C:\chrome-debug",
-            "https://tiktok.com"
-        ])
-
+            subprocess.Popen([
+                EDGE_PATH,
+                "--remote-debugging-port=9222",
+                f"--user-data-dir={PROFILE_DIR}",
+                "https://tiktok.com"
+            ])
             time.sleep(5)
-
-
 
 
 if __name__ == "__main__":
