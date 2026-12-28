@@ -516,32 +516,6 @@
       "stato_pagamento": "paid",
       "tracking": "CK663941603",
       "corriere": "GLS Italy"
-    },
-    {
-      "id": "1014",
-      "canale": "Shopify",
-      "cliente": "None VAILATE",
-      "data": "2026-10-29",
-      "totale": "38.70 EUR",
-      "ldv_creata": true,
-      "evaso": true,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "1UW1AOR757360",
-      "corriere": "Poste Italiane"
-    },
-    {
-      "id": "1013",
-      "canale": "Shopify",
-      "cliente": "CATIA Avigliano",
-      "data": "2026-10-29",
-      "totale": "33.90 EUR",
-      "ldv_creata": true,
-      "evaso": true,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "179078250741031",
-      "corriere": "BRT"
     }
   ]
 }
