@@ -141,6 +141,19 @@
       "paese_destinazione": "Italia"
     },
     {
+      "id": "1044",
+      "canale": "Shopify",
+      "cliente": "Ivana Avanzo",
+      "data": "2026-12-28",
+      "totale": "40.00 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "authorized",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1043",
       "canale": "Shopify",
       "cliente": "Alessia Castellana",
