@@ -149,7 +149,7 @@
       "ldv_creata": false,
       "evaso": false,
       "rimborsato": false,
-      "stato_pagamento": "authorized",
+      "stato_pagamento": "paid",
       "tracking": "",
       "corriere": ""
     },
