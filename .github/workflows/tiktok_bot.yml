@@ -1,0 +1,30 @@
+name: TikTok Seller Session
+
+on:
+  schedule:
+    - cron: '0 */6 * * *' # Esegue ogni 6 ore
+  workflow_dispatch:      # Permette l'avvio manuale dalla scheda Actions
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4
+
+      - name: Configura Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installa dipendenze
+        run: pip install requests pynacl
+
+      - name: Avvia sessione TikTok
+        env:
+          TIKTOK_APP_KEY: ${{ secrets.TIKTOK_APP_KEY }}
+          TIKTOK_APP_SECRET: ${{ secrets.TIKTOK_APP_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: python tiktok_session.py
