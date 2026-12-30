@@ -1,9 +1,9 @@
-name: TikTok Seller Session
+name: TikTok Seller Session (Node.js)
 
 on:
   schedule:
     - cron: '0 */6 * * *' # Esegue ogni 6 ore
-  workflow_dispatch:      # Permette l'avvio manuale dalla scheda Actions
+  workflow_dispatch:      # Permette l'avvio manuale
 
 jobs:
   run-script:
@@ -13,19 +13,19 @@ jobs:
       - name: Scarica il codice
         uses: actions/checkout@v4
 
-      - name: Configura Python
-        uses: actions/setup-python@v5
+      - name: Configura Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
+          node-version: '20'
 
       - name: Installa dipendenze
-        run: pip install requests pynacl
+        run: npm install
 
-      - name: Avvia sessione TikTok
+      - name: Avvia tiktok.js
         env:
           TIKTOK_APP_KEY: ${{ secrets.TIKTOK_APP_KEY }}
           TIKTOK_APP_SECRET: ${{ secrets.TIKTOK_APP_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_SHOP_CIPHER: ${{ secrets.TIKTOK_SHOP_CIPHER }}
           GH_PAT: ${{ secrets.GH_PAT }}
-
+        run: node tiktok.js
