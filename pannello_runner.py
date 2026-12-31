@@ -876,7 +876,7 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         print(f"[SHIPPINGS] Pulsante generale 'Stampa PDF' non trovato per {cid}.")
         return False
 
-        try:
+    try:
             # 1. Inietta un piccolo intercettore JS nella pagina prima del clic
             # Cattura il blob PDF al volo e blocca il download nativo di Chrome (zero blocchi!)
         page.evaluate("""() => {
