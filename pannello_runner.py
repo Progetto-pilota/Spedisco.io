@@ -1307,8 +1307,40 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                             o["_ldv_stampata"] = False
                                             print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
 
-                # --- 2. LATO TIKTOK: prima Angel, poi LDV, infine bolla Seller ---
+                # --- 2A. LATO TIKTOK ESTERO: gestione diretta via API TikTok (salta Angel) ---
                 if not target_singolo or isinstance(target_singolo, str):
+                    ordini_tt_api, _ = leggi_ordini_tiktok_seller(None, con_esito=True)
+                    mappa_tt_api = {str(x["id"]): x for x in ordini_tt_api}
+
+                    if isinstance(target_singolo, str):
+                        info_tt = mappa_tt_api.get(str(target_singolo), {})
+                        paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
+                        if paese_tt and paese_tt not in ("italia", "italy", "non verificato"):
+                            print(f"[TIKTOK ESTERO] Ordine {target_singolo} ({paese_tt}): evasione diretta via API TikTok.")
+                            esito_est = evadi_tiktok_estero_api(
+                                target_singolo,
+                                shop_cipher_ordine=info_tt.get("shop_cipher", ""),
+                                is_ristampa=is_ristampa,
+                                tipo_stampa=tipo_stampa,
+                            )
+                            tiktok_elaborati.append(esito_est)
+                            target_singolo = "__GIA_ELABORATO__"
+
+                    elif target_singolo is None and not is_ristampa:
+                        for info_tt in ordini_tt_api:
+                            paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
+                            stato_tt = str(info_tt.get("stato_tiktok", "")).strip().lower()
+                            if stato_tt == "in attesa di spedizione" and paese_tt and paese_tt not in ("italia", "italy", "non verificato"):
+                                print(f"[TIKTOK ESTERO] Elaborazione automatica ordine estero {info_tt['id']} ({paese_tt}) via API TikTok.")
+                                esito_est = evadi_tiktok_estero_api(
+                                    info_tt["id"],
+                                    shop_cipher_ordine=info_tt.get("shop_cipher", ""),
+                                    is_ristampa=False,
+                                    tipo_stampa=tipo_stampa,
+                                )
+                                tiktok_elaborati.append(esito_est)
+                # --- 2B. LATO TIKTOK ITALIA: prima Angel, poi LDV, infine bolla Seller ---
+                if (not target_singolo or isinstance(target_singolo, str)) and target_singolo != "__GIA_ELABORATO__":
                     if tipo_stampa == "bolla" and isinstance(target_singolo, str):
                         print(f"[TIKTOK] Verifica stato Seller prima della ristampa bolla {target_singolo}.")
                         ordini_seller, lettura_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
@@ -1348,7 +1380,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                 continue
                             testo_riga = riga.inner_text().lower()
                             if any(paese in testo_riga for paese in paesi_non_italiani):
-                                print(f"[TIKTOK] Ordine {info['id']} escluso: destinazione estera rilevata nella riga Angel.")
+                                print(f"[TIKTOK] Ordine {info['id']} escluso da Angel: destinazione estera.")
                                 continue
                             if is_ristampa:
                                 selezionati.append(info)
@@ -1366,8 +1398,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                         print(f"[TIKTOK] Ordini importati da Angel e selezionati: {[x['id'] for x in selezionati]}")
                         if selezionati and not is_ristampa:
                             clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
-                        # Prima di scaricare/stampare la LDV, la spedizione deve esistere
-                        # nella Lista Spedizioni con lo stesso ID ordine.
+
                         if selezionati and tipo_stampa in ("tutto", "ldv"):
                             page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="domcontentloaded", timeout=30000)
                             page.wait_for_timeout(2500)
@@ -1390,8 +1421,6 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                     info["stato_evasione"] = "Spedizione non trovata o LDV non verificata su Angel"
                                     print(f"[TIKTOK] {cid}: LDV non disponibile/verificata. Bolla TikTok NON avviata.")
 
-                        # Soltanto dopo il completamento della fase Angel si apre TikTok,
-                        # direttamente su Spediti, per stampare la bolla dell'ordine evaso.
                         if selezionati and tipo_stampa in ("tutto", "bolla"):
                             for info in selezionati:
                                 if tipo_stampa == "tutto" and not info.get("ldv_stampata"):
@@ -1410,8 +1439,6 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
 
     for o in shopify_elaborati:
         cid = o.get("name", "").replace("#", "").strip()
-        # La LDV viene scaricata e inviata alla stampante durante la fase Angel.
-        # La bolla Shopify parte soltanto dopo esito positivo della LDV.
         if tipo_stampa == "bolla" or (tipo_stampa == "tutto" and o.get("_ldv_stampata")):
             crea_e_stampa_ddt_shopify(o, cid)
         if not is_ristampa and tipo_stampa == "tutto":
