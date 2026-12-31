@@ -1388,11 +1388,14 @@ def sincronizza_dashboard_web(orders_shopify):
     def record_tiktok_minimo(o):
         return {
             "id": str(o.get("id", "")),
+            "data": str(o.get("data", "")),
             "cliente": str(o.get("cliente", "")),
             "articoli": str(o.get("articoli", "")),
             "stato_tiktok": str(o.get("stato_tiktok", "")),
             "paese_destinazione": str(o.get("paese_destinazione", "")),
+            "shop_cipher": str(o.get("shop_cipher", "")),
         }
+
 
     if lettura_seller_ok:
         lista_tt_completa = [record_tiktok_minimo(o) for o in lista_tt]
