@@ -886,8 +886,8 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
                         body = response.body()
                         if body and body.startswith(b"%PDF-"):
                             pdf_catturato.append(body)
-            except Exception:
-                pass
+                except Exception:
+                    pass
 
         # Ascolta su TUTTE le schede del browser (anche quelle appena aperte da window.open)
         context.on("response", intercetta_pdf)
