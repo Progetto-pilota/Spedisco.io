@@ -902,203 +902,136 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
             pass
 
 
-def leggi_ordini_tiktok_seller(page, con_esito=False):
-    """Legge solo i primi 25 ordini della scheda TUTTI, senza usare la ricerca."""
+def _aggiorna_secret_github(secret_name, secret_value):
+    gh_pat = os.environ.get("GH_PAT", "")
+    if not gh_pat:
+        return
+    from nacl import encoding, public
+    headers = {"Authorization": f"Bearer {gh_pat}", "Accept": "application/vnd.github+json"}
+    key_res = requests.get(f"https://github.com{REPO_NAME}/actions/secrets/public-key", headers=headers, timeout=15).json()
+    pub_key = public.PublicKey(key_res["key"].encode("utf-8"), encoding.Base64Encoder())
+    encrypted = base64.b64encode(public.SealedBox(pub_key).encrypt(secret_value.encode("utf-8"))).decode("utf-8")
+    requests.put(
+        f"https://github.com{REPO_NAME}/actions/secrets/{secret_name}",
+        headers=headers,
+        json={"encrypted_value": encrypted, "key_id": key_res["key_id"]},
+        timeout=15,
+    )
+
+
+def _get_tiktok_api_token():
+    app_key = os.environ.get("TIKTOK_APP_KEY", "")
+    app_secret = os.environ.get("TIKTOK_APP_SECRET", "")
+    refresh_token = os.environ.get("TIKTOK_REFRESH_TOKEN", "")
+    if not (app_key and app_secret and refresh_token):
+        raise RuntimeError("Credenziali API TikTok (APP_KEY, APP_SECRET, REFRESH_TOKEN) mancanti nei Secrets")
+
+    res = requests.get(
+        "https://tiktok-shops.com",
+        params={
+            "app_key": app_key,
+            "app_secret": app_secret,
+            "refresh_token": refresh_token,
+            "grant_type": "refresh_token",
+        },
+        timeout=15,
+    ).json()
+
+    if res.get("code") != 0:
+        raise RuntimeError(f"Errore rinnovo token TikTok: {res}")
+
+    data = res["data"]
+    nuovo_refresh = data.get("refresh_token")
+    if nuovo_refresh and nuovo_refresh != refresh_token:
+        os.environ["TIKTOK_REFRESH_TOKEN"] = nuovo_refresh
+        _aggiorna_secret_github("TIKTOK_REFRESH_TOKEN", nuovo_refresh)
+    return data["access_token"]
+
+
+def leggi_ordini_tiktok_seller(page=None, con_esito=False):
+    """Legge gli ultimi 25 ordini tramite API ufficiali TikTok Shop senza aprire la pagina web."""
+    import hmac
+    import hashlib
+
+    mappa_stati = {
+        "UNPAID": "Non pagato",
+        "ON_HOLD": "In sospeso",
+        "AWAITING_SHIPMENT": "In attesa di spedizione",
+        "PARTIALLY_SHIPPING": "In attesa di spedizione",
+        "AWAITING_COLLECTION": "In attesa di ritiro",
+        "IN_TRANSIT": "In transito",
+        "DELIVERED": "Consegnati",
+        "COMPLETED": "Consegnati",
+        "CANCELLED": "Annullato",
+    }
+
     ordini = {}
-    celle_stato_lette = 0
-    righe_ordine_lette = 0
+    esito_ok = False
     try:
-        url = "https://seller-it.tiktok.com/order?selected_sort=6&tab=all"
-        print("[TIKTOK SELLER] Apertura scheda TUTTI: lettura dei primi 25 ordini.")
-        page.goto(url, wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(3500)
-        if "login" in page.url.lower():
-            raise RuntimeError("sessione Seller Center non autenticata")
-        if "seller-it.tiktok.com/order" not in page.url.lower():
-            raise RuntimeError(f"URL inatteso: {page.url}")
+        app_key = os.environ["TIKTOK_APP_KEY"]
+        app_secret = os.environ["TIKTOK_APP_SECRET"]
+        shop_cipher = os.environ["TIKTOK_SHOP_CIPHER"]
+        access_token = _get_tiktok_api_token()
 
-        # Non cercare mai un singolo ordine: una ricerca restringe la tabella e
-        # fa scomparire gli altri risultati. Se il campo contiene testo residuo,
-        # lo svuotiamo prima di leggere la scheda TUTTI.
-        campo_ricerca = page.locator(
-            'input[placeholder*="Cerca ID ordine" i], '
-            'input[placeholder*="ID ordine" i]'
-        ).first
-        if campo_ricerca.count():
-            try:
-                valore_ricerca = campo_ricerca.input_value(timeout=2000).strip()
-                if valore_ricerca:
-                    campo_ricerca.fill("")
-                    page.wait_for_timeout(1200)
-            except Exception as e:
-                print(f"[TIKTOK SELLER] Campo ricerca non modificato: {e}")
+        path = "/order/202309/orders/search"
+        params = {
+            "app_key": app_key,
+            "timestamp": str(int(time.time())),
+            "shop_cipher": shop_cipher,
+            "page_size": "25",
+            "sort_field": "create_time",
+            "sort_order": "DESC",
+        }
+        body_str = "{}"
+        sorted_keys = sorted(params.keys())
+        param_str = "".join(f"{k}{params[k]}" for k in sorted_keys)
+        sign_string = f"{app_secret}{path}{param_str}{body_str}{app_secret}"
+        params["sign"] = hmac.new(app_secret.encode("utf-8"), sign_string.encode("utf-8"), hashlib.sha256).hexdigest()
 
-        page.wait_for_timeout(1200)
-        intestazioni = page.locator('[role="columnheader"]:visible')
-        if intestazioni.count() == 0:
-            intestazioni = page.locator('thead th:visible, thead td:visible')
+        res = requests.post(
+            f"https://tiktokglobalshop.com{path}",
+            params=params,
+            headers={"Content-Type": "application/json", "x-tts-access-token": access_token},
+            data=body_str,
+            timeout=20,
+        ).json()
 
-        indici = {}
-        aria_indici = {}
-        for i in range(intestazioni.count()):
-            try:
-                h = re.sub(r"\s+", " ", intestazioni.nth(i).inner_text()).strip().lower()
-                aria = intestazioni.nth(i).get_attribute("aria-colindex")
-                if "ordine" in h or h == "order":
-                    indici["ordine"] = i
-                    if aria and aria.isdigit(): aria_indici["ordine"] = int(aria)
-                elif "cliente" in h or "customer" in h:
-                    indici["cliente"] = i
-                    if aria and aria.isdigit(): aria_indici["cliente"] = int(aria)
-                elif "articol" in h or "product" in h or "item" in h:
-                    indici["articoli"] = i
-                    if aria and aria.isdigit(): aria_indici["articoli"] = int(aria)
-                elif "stato dell'ordine" in h or "stato dell’ordine" in h or "order status" in h:
-                    indici["stato"] = i
-                    if aria and aria.isdigit(): aria_indici["stato"] = int(aria)
-                elif "spedisci a" in h or "ship to" in h or "destinazione" in h:
-                    indici["paese"] = i
-                    if aria and aria.isdigit(): aria_indici["paese"] = int(aria)
-            except Exception:
+        if res.get("code") != 0:
+            raise RuntimeError(f"Errore API Ordini TikTok: {res}")
+
+        for o in res.get("data", {}).get("orders", []):
+            cid = str(o.get("id", "")).strip()
+            if not cid:
                 continue
+            items = o.get("line_items", [])
+            num_art = sum(item.get("quantity", 1) for item in items)
+            addr = o.get("recipient_address", {})
+            reg_code = str(addr.get("region_code") or "").upper()
+            paese = "Italia" if reg_code == "IT" else (addr.get("region") or reg_code or "Non verificato")
+            stato_raw = str(o.get("status") or "").upper()
+            stato_it = mappa_stati.get(stato_raw, stato_raw)
+            ts = o.get("create_time")
+            data_ord = datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M") if ts else ""
+            trk = str(o.get("tracking_number") or "").strip()
+            corr = str(o.get("shipping_provider") or "").strip()
 
-        righe = page.locator("tr:visible")
-        if righe.count() == 0:
-            righe = page.locator('[role="row"]:visible')
-
-        # Si scorre soltanto la tabella già caricata: nessun click su Avanti,
-        # nessuna navigazione alle pagine successive. Massimo 25 ordini unici.
-        for idx in range(righe.count()):
-            if righe_ordine_lette >= 25:
-                break
-            riga = righe.nth(idx)
-            try:
-                if not riga.is_visible():
-                    continue
-                testo_riga = riga.inner_text().strip()
-            except Exception:
-                continue
-
-            match = re.search(r"\b(57\d{12,20})\b", testo_riga)
-            if not match:
-                continue
-            cid = match.group(1)
-            if cid in ordini:
-                continue
-
-            # Evita il selettore combinato td + role=cell: in Seller Center
-            # spesso la stessa cella soddisfa entrambi e viene contata due volte,
-            # spostando gli indici (in particolare quello dello Stato).
-            celle_role = riga.locator('[role="cell"], [role="gridcell"]')
-            celle = celle_role if celle_role.count() else riga.locator('td')
-
-            def leggi_cella(nome):
-                # Abbina prima l'indice aria-colindex dell'intestazione alla
-                # cella della stessa colonna. Il numero di colonna della griglia
-                # può non coincidere con la posizione fisica della cella.
-                aria_target = aria_indici.get(nome)
-                if aria_target is not None:
-                    try:
-                        # Cerca l'indice ARIA solo nel tipo di cella scelto
-                        # sopra, così la stessa cella non viene duplicata.
-                        cella_aria = celle.locator(f'[aria-colindex="{aria_target}"]').first
-                        if cella_aria.count():
-                            valore = cella_aria.inner_text().strip()
-                            if valore:
-                                return valore
-                    except Exception:
-                        pass
-
-                # Se Seller Center non espone aria-colindex sulle celle,
-                # usa la posizione individuata leggendo le intestazioni.
-                indice = indici.get(nome)
-                if indice is None and nome == "stato":
-                    # La colonna Stato di Seller Center in alcune versioni non
-                    # espone un'intestazione leggibile. È comunque la cella
-                    # immediatamente successiva ad Articoli e precedente a
-                    # Spedisci a. La leggiamo come testo semplice, senza
-                    # controllare o confrontare il contenuto.
-                    indice_articoli = indici.get("articoli")
-                    indice_paese = indici.get("paese")
-                    candidati = []
-                    if indice_articoli is not None:
-                        candidati.append(indice_articoli + 1)
-                    if indice_paese is not None:
-                        candidati.append(indice_paese - 1)
-                    for candidato in candidati:
-                        if 0 <= candidato < celle.count():
-                            valore = celle.nth(candidato).inner_text().strip()
-                            if valore:
-                                return valore
-                if indice is not None and indice < celle.count():
-                    return celle.nth(indice).inner_text().strip()
-                return ""
-
-            cliente_raw = leggi_cella("cliente")
-            articoli_raw = leggi_cella("articoli")
-            stato_raw = leggi_cella("stato")
-            paese_raw = leggi_cella("paese")
-            # Nelle celle Cliente/Stato possono esserci righe secondarie:
-            # prendiamo la prima riga, cioè il valore principale visibile.
-            cliente = next((x.strip() for x in cliente_raw.splitlines() if x.strip()), "")
-            articoli = next((x.strip() for x in articoli_raw.splitlines() if x.strip()), "")
-            stato = next((x.strip() for x in stato_raw.splitlines() if x.strip()), "")
-            paese = next((x.strip() for x in paese_raw.splitlines() if x.strip()), "")
-
-            # Lo stato viene acquisito come semplice testo, senza validarlo
-            # durante la lettura. Le regole sugli stati sono applicate nel pannello.
-            if not cliente or not articoli or not paese:
-                print(
-                    f"[TIKTOK SELLER] Lettura incompleta ordine {cid}: "
-                    f"cliente={cliente!r}, articoli={articoli!r}, stato={stato!r}, paese={paese!r}."
-                )
-                continue
-
-            m_data = re.search(
-                r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}(?:[,\s]+\d{1,2}:\d{2}(?::\d{2})?)?|\d{4}-\d{2}-\d{2}(?:[T\s]+\d{2}:\d{2}(?::\d{2})?)?)\b",
-                testo_riga,
-            )
-            data_ordine = m_data.group(1).strip() if m_data else ""
-
-            celle_stato_lette += 1
-            righe_ordine_lette += 1
             ordini[cid] = {
                 "id": cid,
-                "data": data_ordine,
-                "cliente": cliente,
-                "articoli": articoli,
-                "stato_tiktok": stato,
+                "data": data_ord,
+                "cliente": o.get("buyer_user_id") or addr.get("name") or "Cliente TikTok",
+                "articoli": f"{num_art} {'articolo' if num_art == 1 else 'articoli'}",
+                "stato_tiktok": stato_it,
                 "paese_destinazione": paese,
+                "tracking": trk,
+                "corriere": corr,
+                "evaso": stato_it in ("In attesa di ritiro", "In transito", "Consegnati"),
             }
-           
-        conteggio_stati = {}
-        for ordine in ordini.values():
-            stato_contato = ordine.get("stato_tiktok", "")
-            conteggio_stati[stato_contato] = conteggio_stati.get(stato_contato, 0) + 1
-        print(
-            f"[TIKTOK SELLER] Prima pagina TUTTI: {len(ordini)}/25 ordini acquisiti. "
-            f"Stati originali: {conteggio_stati}"
-        )
 
+        esito_ok = True
+        print(f"[TIKTOK API] Acquisiti {len(ordini)} ordini senza aprire il browser.")
     except Exception as e:
-        print(f"[TIKTOK SELLER] Errore nella lettura di TUTTI: {e}")
+        print(f"[TIKTOK API] Errore lettura ordini: {e}")
 
-    # TUTTI può mostrare meno di 25 ordini: 25 è il limite massimo di righe,
-    # non il numero minimo richiesto. Una lettura è valida se la tabella è stata
-    # attraversata e tutti gli ordini acquisiti hanno cliente e stato.
-    # Una tabella vuota/non caricata o righe con dati essenziali mancanti
-    # restano invece una lettura non valida, così lo storico non viene cancellato.
-    esito_ok = bool(ordini) and righe_ordine_lette == len(ordini)
-    if not esito_ok:
-        print(
-            f"[TIKTOK SELLER] Lettura INCOMPLETA: ordini={len(ordini)}, "
-            f"righe_ordine_lette={righe_ordine_lette}; storico precedente protetto."
-        )
-    else:
-        print(
-            f"[TIKTOK SELLER] Lettura valida: acquisiti {len(ordini)} ordini "
-            f"nella prima pagina (limite massimo 25)."
-        )
     risultato = list(ordini.values())
     return (risultato, esito_ok) if con_esito else risultato
 
