@@ -129,7 +129,7 @@ function renderizzaTabella(ordini) {
     const paeseTikTok = String(o.paese_destinazione || "").trim().toLowerCase();
     const destinazioneEstera = isTikTok && paeseTikTok !== "italia" && paeseTikTok !== "italy";
     const paeseNonVerificato = isTikTok && !paeseTikTok;
-    const tiktokDaSpedire = isTikTok && ["in attesa di spedizione", "da evadere"].includes(statoTikTok) && !destinazioneEstera && !paeseNonVerificato;
+    const tiktokDaSpedire = isTikTok && ["in attesa di spedizione", "da evadere"].includes(statoTikTok) && !paeseNonVerificato;
     const tiktokGiaSpedito = isTikTok && ["in attesa di ritiro", "spedizione creata", "distinta completata", "in transito", "consegnati"].includes(statoTikTok);
     const bollaBloccata = isTikTok && ["in transito", "consegnati", "annullato"].includes(statoTikTok);
     const statoSconosciuto = false;
