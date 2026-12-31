@@ -5,7 +5,7 @@
       "data": "31/12/2026 15:06",
       "cliente": "Federica poggi",
       "articoli": "4 articoli",
-      "stato_tiktok": "In attesa di spedizione",
+      "stato_tiktok": "In attesa di ritiro",
       "paese_destinazione": "Italia",
       "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
@@ -14,52 +14,7 @@
       "data": "31/12/2026 14:53",
       "cliente": "Annalisa vergognini",
       "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577022872829270978",
-      "data": "31/12/2026 11:45",
-      "cliente": "nicola manzotti",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577022483621321145",
-      "data": "30/12/2026 20:01",
-      "cliente": "anna carofaro",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577022396644301584",
-      "data": "30/12/2026 17:42",
-      "cliente": "Sharon Orefice",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577022362353834432",
-      "data": "30/12/2026 16:43",
-      "cliente": "Marilena Perretta",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577022240179067642",
-      "data": "30/12/2026 13:07",
-      "cliente": "Erika Albanese",
-      "articoli": "4 articoli",
-      "stato_tiktok": "In attesa di spedizione",
+      "stato_tiktok": "In attesa di ritiro",
       "paese_destinazione": "Italia",
       "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
@@ -80,6 +35,15 @@
       "stato_tiktok": "In attesa di ritiro",
       "paese_destinazione": "Spagna",
       "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
+    },
+    {
+      "id": "577022872829270978",
+      "data": "31/12/2026 11:45",
+      "cliente": "nicola manzotti",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022757080242469",
@@ -118,6 +82,33 @@
       "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
+      "id": "577022483621321145",
+      "data": "30/12/2026 20:01",
+      "cliente": "anna carofaro",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
+      "id": "577022396644301584",
+      "data": "30/12/2026 17:42",
+      "cliente": "Sharon Orefice",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
+      "id": "577022362353834432",
+      "data": "30/12/2026 16:43",
+      "cliente": "Marilena Perretta",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
       "id": "577022265227647934",
       "data": "30/12/2026 13:50",
       "cliente": "B***li L***th D***n C***res",
@@ -125,6 +116,15 @@
       "stato_tiktok": "In attesa di ritiro",
       "paese_destinazione": "Spagna",
       "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
+    },
+    {
+      "id": "577022240179067642",
+      "data": "30/12/2026 13:07",
+      "cliente": "Erika Albanese",
+      "articoli": "4 articoli",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022201085335916",
