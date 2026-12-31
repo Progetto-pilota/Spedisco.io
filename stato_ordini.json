@@ -1,6 +1,24 @@
 {
   "orders": [
     {
+      "id": "577023085200185520",
+      "data": "31/12/2026 18:50",
+      "cliente": "valevalinha81 Varratta",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di spedizione",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
+      "id": "577023067784386945",
+      "data": "31/12/2026 18:11",
+      "cliente": "Roberta Sala Crist",
+      "articoli": "5 articoli",
+      "stato_tiktok": "In attesa di spedizione",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
       "id": "577022968888925100",
       "data": "31/12/2026 15:06",
       "cliente": "Federica poggi",
@@ -303,24 +321,6 @@
       "cliente": "Haiumi Pellegatta",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577020285354416701",
-      "data": "27/12/2026 17:02",
-      "cliente": "laura Bonora",
-      "articoli": "1 articolo",
-      "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
-    },
-    {
-      "id": "577020253468531161",
-      "data": "27/12/2026 15:46",
-      "cliente": "Mariella Pineda",
-      "articoli": "2 articoli",
-      "stato_tiktok": "In transito",
       "paese_destinazione": "Italia",
       "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
@@ -1199,19 +1199,6 @@
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK663987087",
-      "corriere": "GLS Italy"
-    },
-    {
-      "id": "1015",
-      "canale": "Shopify",
-      "cliente": "Maria Giovanna Urso",
-      "data": "2026-11-01",
-      "totale": "54.74 EUR",
-      "ldv_creata": true,
-      "evaso": true,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "CK663941603",
       "corriere": "GLS Italy"
     }
   ]
