@@ -29,8 +29,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_PAT: ${{ secrets.GH_PAT }}
-          TIKTOK_APP_KEY: ${{ secrets.TIKTOK_APP_KEY }}
-          TIKTOK_APP_SECRET: ${{ secrets.TIKTOK_APP_SECRET }}
+          TIKTOK_KEY_ID: ${{ secrets.TIKTOK_APP_KEY }}
+          TIKTOK_KEY_SECRET: ${{ secrets.TIKTOK_APP_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_SHOP_CIPHER: ${{ secrets.TIKTOK_SHOP_CIPHER }}
           SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
