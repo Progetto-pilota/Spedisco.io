@@ -908,22 +908,25 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     if not (client_id and client_secret):
         raise RuntimeError("Credenziali SPEDISCI_CLIENT_ID / SPEDISCI_CLIENT_SECRET mancanti")
 
-    base_api = "https://spedisci.online"
-
+    # 1. Richiedi il token OAuth2 dall'URL esatto mostrato nel pannello
     r_tok = requests.post(
-        f"{base_api}/oauth/token",
-        json={
+        "https://spedisci.online",
+        data={
             "grant_type": "client_credentials",
             "client_id": client_id,
             "client_secret": client_secret,
+            "scope": "client-api",
         },
         headers={"Accept": "application/json"},
         timeout=20,
     )
     r_tok.raise_for_status()
     token = r_tok.json().get("access_token")
+
+    base_api = "https://spedisci.online"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
+    # 2. Cerca la spedizione tramite l'ID ordine (reference)
     r_ship = requests.get(
         f"{base_api}/shipments",
         params={"reference": str(cid)},
@@ -939,6 +942,7 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     if not tracking_ldv:
         raise RuntimeError(f"TrackingNumber mancante per ordine {cid}")
 
+    # 3. Scarica il PDF della lettera di vettura in Base64
     r_lbl = requests.get(
         f"{base_api}/shipments/{tracking_ldv}/label",
         params={"format": "pdf"},
@@ -954,6 +958,7 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
         f.write(base64.b64decode(pdf_b64))
 
     return pdf_file_valido(ldv_path)
+
 
 
 
