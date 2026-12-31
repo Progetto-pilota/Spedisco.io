@@ -1009,22 +1009,20 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
                 raise RuntimeError(f"Errore API Ordini TikTok: {res}")
             return res.get("data", {}).get("orders", [])
 
-        # 1. PRIORITÀ: Tutti gli ordini da spedire o in verifica (Italia + Estero)
-          ordini_da_spedire = (
-              esegui_ricerca_ordini({"order_status": "AWAITING_SHIPMENT"}, 50) +
-              esegui_ricerca_ordini({"order_status": "ON_HOLD"}, 50)
-          )
+               # 1. PRIORITÀ: Tutti gli ordini da spedire o in verifica (Italia + Estero)
+        ordini_da_spedire = (
+            esegui_ricerca_ordini({"order_status": "AWAITING_SHIPMENT"}, 50)
+            + esegui_ricerca_ordini({"order_status": "ON_HOLD"}, 50)
+        )
 
         # 2. STORICO: Ultimi 25 ordini generali per aggiornare spediti/consegnati
         ordini_recenti = esegui_ricerca_ordini({}, 25)
 
         for o in ordini_da_spedire + ordini_recenti:
-            if reg_code != "IT":
-                print(f"[TIKTOK ESTERO RILEVATO] ID={cid} | stato={stato_raw} | reg_code={reg_code!r} | paese={paese!r}")
-
             cid = str(o.get("id", "")).strip()
             if not cid or cid in ordini:
                 continue
+
 
             items = o.get("line_items", [])
             num_art = sum(item.get("quantity", 1) for item in items)
