@@ -949,7 +949,7 @@ def _get_tiktok_api_token():
     return data["access_token"]
 
 def leggi_ordini_tiktok_seller(page=None, con_esito=False):
-    """Legge con priorità tutti gli ordini in attesa di spedizione (IT + Estero) e poi lo storico recente."""
+    """Legge gli ordini (IT + Francia, Spagna, Germania, ecc.) interrogando tutti gli shops europei collegati."""
     import hmac
     import hashlib
 
@@ -977,58 +977,89 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
     try:
         app_key = os.environ["TIKTOK_APP_KEY"]
         app_secret = os.environ["TIKTOK_APP_SECRET"]
-        shop_cipher = os.environ["TIKTOK_SHOP_CIPHER"]
         access_token = _get_tiktok_api_token()
         host_api = ".".join(["open-api", "tiktokglobalshop", "com"])
-        path = "/order/202309/orders/search"
 
-        def esegui_ricerca_ordini(body_dict, page_size):
+        def firma_api(path, params, body_str=""):
+            sorted_keys = sorted(k for k in params.keys() if k not in ("sign", "access_token"))
+            param_str = "".join(f"{k}{params[k]}" for k in sorted_keys)
+            sign_string = f"{app_secret}{path}{param_str}{body_str}{app_secret}"
+            return hmac.new(app_secret.encode("utf-8"), sign_string.encode("utf-8"), hashlib.sha256).hexdigest()
+
+        # 1. Recupera TUTTI gli shops (Italia, Francia, Spagna, ecc.) associati all'account
+        path_shops = "/authorization/202309/shops"
+        p_shops = {"app_key": app_key, "timestamp": str(int(time.time()))}
+        p_shops["sign"] = firma_api(path_shops, p_shops)
+        res_shops = requests.get(
+            f"https://{host_api}{path_shops}",
+            params=p_shops,
+            headers={"x-tts-access-token": access_token},
+            timeout=15,
+        ).json()
+
+        shops_list = res_shops.get("data", {}).get("shops", [])
+        if not shops_list and os.environ.get("TIKTOK_SHOP_CIPHER"):
+            shops_list = [{"cipher": os.environ["TIKTOK_SHOP_CIPHER"], "region": "IT"}]
+
+        path_orders = "/order/202309/orders/search"
+
+        def esegui_ricerca_shop(cipher, body_dict, page_size):
             params = {
                 "app_key": app_key,
                 "timestamp": str(int(time.time())),
-                "shop_cipher": shop_cipher,
+                "shop_cipher": cipher,
                 "page_size": str(page_size),
                 "sort_field": "create_time",
                 "sort_order": "DESC",
             }
             body_str = json.dumps(body_dict, separators=(",", ":"))
-            sorted_keys = sorted(params.keys())
-            param_str = "".join(f"{k}{params[k]}" for k in sorted_keys)
-            sign_string = f"{app_secret}{path}{param_str}{body_str}{app_secret}"
-            params["sign"] = hmac.new(app_secret.encode("utf-8"), sign_string.encode("utf-8"), hashlib.sha256).hexdigest()
-
+            params["sign"] = firma_api(path_orders, params, body_str)
             res = requests.post(
-                f"https://{host_api}{path}",
+                f"https://{host_api}{path_orders}",
                 params=params,
                 headers={"Content-Type": "application/json", "x-tts-access-token": access_token},
                 data=body_str,
                 timeout=20,
             ).json()
-
             if res.get("code") != 0:
-                raise RuntimeError(f"Errore API Ordini TikTok: {res}")
+                print(f"[TIKTOK API] Avviso shop {cipher[:10]}...: {res.get('message')}")
+                return []
             return res.get("data", {}).get("orders", [])
 
-               # 1. PRIORITÀ: Tutti gli ordini da spedire o in verifica (Italia + Estero)
-        ordini_da_spedire = (
-            esegui_ricerca_ordini({"order_status": "AWAITING_SHIPMENT"}, 50)
-            + esegui_ricerca_ordini({"order_status": "ON_HOLD"}, 50)
-        )
+        tutti_raw = []
+        tot_da_spedire = 0
 
-        # 2. STORICO: Ultimi 25 ordini generali per aggiornare spediti/consegnati
-        ordini_recenti = esegui_ricerca_ordini({}, 50)
+        # 2. Interroga ogni mercato europeo (IT, FR, ES, ecc.)
+        for sh in shops_list:
+            cipher = sh.get("cipher")
+            sh_region = str(sh.get("region") or "").upper()
+            if not cipher:
+                continue
+            da_sped = esegui_ricerca_shop(cipher, {"order_status": "AWAITING_SHIPMENT"}, 50)
+            tot_da_spedire += len(da_sped)
+            recenti = esegui_ricerca_shop(cipher, {}, 25)
+            for item in da_sped + recenti:
+                item["_shop_region"] = sh_region
+                item["_shop_cipher"] = cipher
+                tutti_raw.append(item)
 
-        for o in ordini_da_spedire + ordini_recenti:
+        # Ordina tutti gli ordini (Italia + Estero) dal più recente al più vecchio
+        tutti_raw.sort(key=lambda x: x.get("create_time", 0), reverse=True)
+
+        # Metti sempre in cima quelli in attesa di spedizione
+        ordinati = [x for x in tutti_raw if str(x.get("status") or "").upper() in ("AWAITING_SHIPMENT", "PARTIALLY_SHIPPING")] + \
+                   [x for x in tutti_raw if str(x.get("status") or "").upper() not in ("AWAITING_SHIPMENT", "PARTIALLY_SHIPPING")]
+
+        for o in ordinati:
             cid = str(o.get("id", "")).strip()
             if not cid or cid in ordini:
                 continue
 
-
             items = o.get("line_items", [])
             num_art = sum(item.get("quantity", 1) for item in items)
             addr = o.get("recipient_address", {})
-            reg_code = str(addr.get("region_code") or "").strip().upper()
-            paese = mappa_paesi.get(reg_code, reg_code or str(addr.get("region") or "").strip() or "Estero")
+            reg_code = str(addr.get("region_code") or o.get("_shop_region") or "").strip().upper()
+            paese = mappa_paesi.get(reg_code, reg_code or "Estero")
 
             stato_raw = str(o.get("status") or "").upper()
             stato_it = mappa_stati.get(stato_raw, stato_raw)
@@ -1044,18 +1075,20 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
                 "articoli": f"{num_art} {'articolo' if num_art == 1 else 'articoli'}",
                 "stato_tiktok": stato_it,
                 "paese_destinazione": paese,
+                "shop_cipher": o.get("_shop_cipher", ""),
                 "tracking": trk,
                 "corriere": corr,
                 "evaso": stato_it in ("In attesa di ritiro", "In transito", "Consegnati"),
             }
 
         esito_ok = True
-        print(f"[TIKTOK API] Acquisiti {len(ordini)} ordini ({len(ordini_da_spedire)} da spedire in priorità).")
+        print(f"[TIKTOK API] Acquisiti {len(ordini)} ordini su {len(shops_list)} mercati ({tot_da_spedire} da spedire in priorità).")
     except Exception as e:
         print(f"[TIKTOK API] Errore lettura ordini: {e}")
 
     risultato = list(ordini.values())
     return (risultato, esito_ok) if con_esito else risultato
+
 
 
 
