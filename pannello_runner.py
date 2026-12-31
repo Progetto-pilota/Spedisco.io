@@ -910,7 +910,7 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
 
     # 1. Richiedi il token OAuth2 dall'URL esatto mostrato nel pannello
     r_tok = requests.post(
-        "https://spedisci.online",
+        "https://angel.spedisci.online",
         data={
             "grant_type": "client_credentials",
             "client_id": client_id,
@@ -923,7 +923,7 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     r_tok.raise_for_status()
     token = r_tok.json().get("access_token")
 
-    base_api = "https://spedisci.online"
+    base_api = "https://angel.spedisci.online"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
     # 2. Cerca la spedizione tramite l'ID ordine (reference)
