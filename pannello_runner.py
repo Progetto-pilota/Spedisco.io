@@ -878,6 +878,7 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
 
         try:
             pdf_catturato = []
+
         def intercetta_pdf(response):
             try:
                 ct = response.headers.get("content-type", "").lower()
@@ -913,7 +914,7 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
 
         print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
         return True
-
+    
     
     except Exception as e:
         if os.path.exists(ldv_path):
