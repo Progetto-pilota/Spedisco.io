@@ -876,56 +876,59 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         print(f"[SHIPPINGS] Pulsante generale 'Stampa PDF' non trovato per {cid}.")
         return False
 
-        try:
-            pdf_catturato = []
 
-            def intercetta_pdf(response):
-                try:
-                    ct = response.headers.get("content-type", "").lower()
-                    if "application/pdf" in ct and response.status == 200:
-                        body = response.body()
-                        if body and body.startswith(b"%PDF-"):
-                            pdf_catturato.append(body)
-                except Exception:
-                    pass
+    try:
+        pdf_catturato = []
 
-            # Ascolta su TUTTE le schede del browser (anche quelle appena aperte da window.open)
-            context.on("response", intercetta_pdf)
+        def intercetta_pdf(response):
             try:
-                btn.click(force=True)
-                # Attende fino a 20 secondi che arrivi la risposta PDF dal server
-                for _ in range(40):
-                    if pdf_catturato:
-                        break
-                    page.wait_for_timeout(500)
-            finally:
-                context.remove_listener("response", intercetta_pdf)
-    
-            if not pdf_catturato:
-                raise RuntimeError("Nessuna risposta application/pdf ricevuta dal server")
-    
-            with open(ldv_path, "wb") as f:
-                f.write(pdf_catturato[0])
-    
-            if not pdf_file_valido(ldv_path):
-                os.remove(ldv_path)
-                print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
-                return False
-    
-                print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
-                return True
-    
-    
-            except Exception as e:
-                if os.path.exists(ldv_path):
-                    os.remove(ldv_path)
-                print(f"[SHIPPINGS] Download PDF non riuscito per ordine {cid}: {e}")
-                return False
-            finally:
-                try:
-                    checkbox.uncheck(force=True)
-                except Exception:
-                    pass
+                ct = response.headers.get("content-type", "").lower()
+                if "application/pdf" in ct and response.status == 200:
+                    body = response.body()
+                    if body and body.startswith(b"%PDF-"):
+                        pdf_catturato.append(body)
+            except Exception:
+                pass
+
+        # Ascolta su TUTTE le schede del browser (anche quelle appena aperte da window.open)
+        context.on("response", intercetta_pdf)
+        try:
+            btn.click(force=True)
+            # Attende fino a 20 secondi che arrivi la risposta PDF dal server
+            for _ in range(40):
+                if pdf_catturato:
+                    break
+                page.wait_for_timeout(500)
+        finally:
+            context.remove_listener("response", intercetta_pdf)
+
+        if not pdf_catturato:
+            raise RuntimeError("Nessuna risposta application/pdf ricevuta dal server")
+
+        with open(ldv_path, "wb") as f:
+            f.write(pdf_catturato[0])
+
+        if not pdf_file_valido(ldv_path):
+            os.remove(ldv_path)
+            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
+            return False
+
+        print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
+        return True
+    except Exception as e:
+        if os.path.exists(ldv_path):
+            os.remove(ldv_path)
+        print(f"[SHIPPINGS] Download PDF non riuscito per ordine {cid}: {e}")
+        return False
+    finally:
+        try:
+            checkbox.uncheck(force=True)
+        except Exception:
+            pass
+
+
+
+
 
 
 def _aggiorna_secret_github(secret_name, secret_value):
