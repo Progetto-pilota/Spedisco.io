@@ -876,20 +876,58 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         print(f"[SHIPPINGS] Pulsante generale 'Stampa PDF' non trovato per {cid}.")
         return False
 
-    try:
-        with page.expect_download(timeout=20000) as download_info:
-            btn.click(force=True)
-        download = download_info.value
-        download.save_as(ldv_path)
-        # La riga Angel è già stata individuata tramite corrispondenza ESATTA
-        # dell'ID ordine e selezionata prima del download. La LDV può riportare
-        # il tracking senza stampare l'ID TikTok: non cercare quindi l'ID nel PDF.
+     try:
+        # 1. Inietta un piccolo intercettore JS nella pagina prima del clic
+        # Cattura il blob PDF al volo e blocca il download nativo di Chrome (zero blocchi!)
+        page.evaluate("""() => {
+            window.__ultimoPdfBase64 = null;
+            window.__errorePdfBlob = null;
+            const origCreate = URL.createObjectURL;
+            URL.createObjectURL = function(blob) {
+                const url = origCreate.apply(this, arguments);
+                if (blob && (blob.type === 'application/pdf' || blob.size > 500)) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const res = reader.result || '';
+                        window.__ultimoPdfBase64 = res.split(',')[1] || null;
+                    };
+                    reader.onerror = (err) => { window.__errorePdfBlob = String(err); };
+                    reader.readAsDataURL(blob);
+                }
+                return url;
+            };
+            const origClick = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function() {
+                if (this.href && this.href.startsWith('blob:')) {
+                    // Impedisce a Chrome di avviare il download su disco (evita "Richiede autorizzazione")
+                    return;
+                }
+                return origClick.apply(this, arguments);
+            };
+        }""")
+
+        # 2. Clicca sul pulsante per generare la LDV
+        btn.click(force=True)
+
+        # 3. Attendi fino a 20 secondi che il PDF sia stato catturato in memoria
+        page.wait_for_function("() => window.__ultimoPdfBase64 !== null", timeout=20000)
+        pdf_b64 = page.evaluate("() => window.__ultimoPdfBase64")
+
+        if not pdf_b64:
+            raise RuntimeError("Nessun contenuto PDF catturato dal blob")
+
+        # 4. Scrive il PDF direttamente su disco tramite Python
+        with open(ldv_path, "wb") as f:
+            f.write(base64.b64decode(pdf_b64))
+
         if not pdf_file_valido(ldv_path):
             os.remove(ldv_path)
             print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
             return False
+
         print(f"[SHIPPINGS] LDV valida scaricata dalla riga Angel verificata per ordine {cid}: {ldv_path}")
         return True
+
     except Exception as e:
         if os.path.exists(ldv_path):
             os.remove(ldv_path)
