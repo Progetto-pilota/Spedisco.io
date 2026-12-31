@@ -1016,7 +1016,7 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
         )
 
         # 2. STORICO: Ultimi 25 ordini generali per aggiornare spediti/consegnati
-        ordini_recenti = esegui_ricerca_ordini({}, 25)
+        ordini_recenti = esegui_ricerca_ordini({}, 50)
 
         for o in ordini_da_spedire + ordini_recenti:
             cid = str(o.get("id", "")).strip()
