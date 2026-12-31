@@ -141,10 +141,10 @@ function renderizzaTabella(ordini) {
       ? `<br><div class="trk-box">🚚 ${o.corriere ? o.corriere + ": " : ""}<b>${o.tracking}</b> <a href="#" onclick="navigator.clipboard.writeText('${o.tracking}'); mostra('📋 Tracking ${o.tracking} copiato!', 'ok'); return false;" title="Copia tracking" style="margin-left:6px; text-decoration:none;">📋</a></div>`
       : "";
     const badge = rimborsato
-      ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">↩️ Rimborsato — non da evadere</span>`
-      : destinazioneEstera
-        ? `<span class="badge b-wait">🌍 Destinazione estera (${o.paese_destinazione || "non Italia"}) · escluso</span>${trkHtml}`
-        : paeseNonVerificato
+          ? `<span class="badge" style="background:#fee2e2;color:#991b1b;">↩️ Rimborsato — non da evadere</span>`
+          : (destinazioneEstera && tiktokDaSpedire)
+          ? `<span class="badge b-wait">🌍 Estero (${o.paese_destinazione}) · Gestione TikTok</span>${trkHtml}`
+          : paeseNonVerificato
           ? `<span class="badge b-wait">⚠️ Paese non verificato · evasione bloccata</span>${trkHtml}`
           : statoSconosciuto
             ? `<span class="badge b-wait">⚠️ Stato TikTok non verificato</span>${trkHtml}`
