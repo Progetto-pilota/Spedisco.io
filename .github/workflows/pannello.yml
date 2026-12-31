@@ -27,6 +27,8 @@ jobs:
 
       - name: Esegui comando dal pannello web
         env:
+          SPEDISCI_CLIENT_ID: ${{ secrets.SPEDISCI_CLIENT_ID }}
+          SPEDISCI_CLIENT_SECRET: ${{ secrets.SPEDISCI_CLIENT_SECRET }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_PAT: ${{ secrets.GH_PAT }}
           TIKTOK_APP_KEY: ${{ secrets.TIKTOK_APP_KEY }}
