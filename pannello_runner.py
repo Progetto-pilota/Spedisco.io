@@ -1228,84 +1228,88 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             try:
                 # --- 1. LATO SHOPIFY (/shopify) ---
                 if not target_singolo or isinstance(target_singolo, dict):
-                    if tipo_stampa == "bolla" and isinstance(target_singolo, dict):
-                        shopify_elaborati.append(target_singolo)
-                    else:
-                        page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
+                    try:
+                        if tipo_stampa == "bolla" and isinstance(target_singolo, dict):
+                            shopify_elaborati.append(target_singolo)
+                        else:
+                            page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+                            page.wait_for_timeout(3000)
 
-                        if assicura_login_spedisci(page):
-                            if "/shopify" not in page.url:
-                                page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                                page.wait_for_timeout(3000)
+                            if assicura_login_spedisci(page):
+                                if "/shopify" not in page.url:
+                                    page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
+                                    page.wait_for_timeout(3000)
 
-                            if not is_ristampa and not importa_ordini_spedisci(page, "shopify"):
-                                raise RuntimeError("Importazione Shopify su Angel non riuscita")
+                                if not is_ristampa and not importa_ordini_spedisci(page, "shopify"):
+                                    raise RuntimeError("Importazione Shopify su Angel non riuscita")
 
-                            imposta_vista_tabella_spedisci(page)
-                            righe_shop = page.locator("table tbody tr")
-                            spuntati = 0
-                            cids_da_spedire = set()
+                                imposta_vista_tabella_spedisci(page)
+                                righe_shop = page.locator("table tbody tr")
+                                spuntati = 0
+                                cids_da_spedire = set()
 
-                            for idx in range(righe_shop.count()):
-                                riga = righe_shop.nth(idx)
-                                r_txt = riga.inner_text()
-                                m_id = re.search(r"#(\d+)", r_txt)
-                                if not m_id:
-                                    continue
-                                cid = m_id.group(1)
-
-                                if isinstance(target_singolo, dict):
-                                    target_cid = target_singolo.get("name", "").replace("#", "").strip()
-                                    if cid != target_cid:
+                                for idx in range(righe_shop.count()):
+                                    riga = righe_shop.nth(idx)
+                                    r_txt = riga.inner_text()
+                                    m_id = re.search(r"#(\d+)", r_txt)
+                                    if not m_id:
                                         continue
+                                    cid = m_id.group(1)
 
-                                if "nessuna spedizione" in r_txt.lower() and not is_ristampa:
-                                    chk = riga.locator('input[type="checkbox"]').first
-                                    if chk.count() > 0 and chk.is_enabled():
-                                        chk.check()
-                                        spuntati += 1
+                                    if isinstance(target_singolo, dict):
+                                        target_cid = target_singolo.get("name", "").replace("#", "").strip()
+                                        if cid != target_cid:
+                                            continue
+
+                                    if "nessuna spedizione" in r_txt.lower() and not is_ristampa:
+                                        chk = riga.locator('input[type="checkbox"]').first
+                                        if chk.count() > 0 and chk.is_enabled():
+                                            chk.check()
+                                            spuntati += 1
+                                            cids_da_spedire.add(cid)
+                                    elif isinstance(target_singolo, dict):
+                                        print(f"[SHOPIFY] Ristampa ({tipo_stampa}) richiesta per #{cid}.")
                                         cids_da_spedire.add(cid)
-                                elif isinstance(target_singolo, dict):
-                                    print(f"[SHOPIFY] Ristampa ({tipo_stampa}) richiesta per #{cid}.")
-                                    cids_da_spedire.add(cid)
 
-                            if isinstance(target_singolo, dict) and not cids_da_spedire:
-                                cids_da_spedire.add(target_singolo.get("name", "").replace("#", "").strip())
+                                if isinstance(target_singolo, dict) and not cids_da_spedire:
+                                    cids_da_spedire.add(target_singolo.get("name", "").replace("#", "").strip())
 
-                            print(f"[SHOPIFY] Ordini selezionati per elaborazione/ristampa: {list(cids_da_spedire)}")
+                                print(f"[SHOPIFY] Ordini selezionati per elaborazione/ristampa: {list(cids_da_spedire)}")
 
-                            if spuntati > 0:
-                                clicca_spedisci_selezionati(page, spuntati)
+                                if spuntati > 0:
+                                    clicca_spedisci_selezionati(page, spuntati)
 
-                            for o in orders_shopify:
-                                cid = o.get("name", "").replace("#", "").strip()
-                                if cid in cids_da_spedire:
-                                    shopify_elaborati.append(o)
-
-                            if shopify_elaborati and tipo_stampa in ("tutto", "ldv"):
-                                page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-                                page.wait_for_timeout(3000)
-                                for o in shopify_elaborati:
+                                for o in orders_shopify:
                                     cid = o.get("name", "").replace("#", "").strip()
-                                    c = o.get("shipping_address") or o.get("billing_address") or {}
-                                    cognome = c.get("last_name", "")
-                                    ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                                    if os.path.exists(ldv_p) and pdf_contiene_ordine(ldv_p, cid):
-                                        o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
-                                    else:
-                                        ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
-                                        if os.path.exists(ldv_tmp):
-                                            os.remove(ldv_tmp)
-                                        scaricata = scarica_ldv_da_shippings(page, context, cid, cognome, percorso_destinazione=ldv_tmp)
-                                        if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
-                                            os.replace(ldv_tmp, ldv_p)
+                                    if cid in cids_da_spedire:
+                                        shopify_elaborati.append(o)
+
+                                if shopify_elaborati and tipo_stampa in ("tutto", "ldv"):
+                                    page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
+                                    page.wait_for_timeout(3000)
+                                    for o in shopify_elaborati:
+                                        cid = o.get("name", "").replace("#", "").strip()
+                                        c = o.get("shipping_address") or o.get("billing_address") or {}
+                                        cognome = c.get("last_name", "")
+                                        ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+                                        if os.path.exists(ldv_p) and pdf_contiene_ordine(ldv_p, cid):
                                             o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
                                         else:
+                                            ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
                                             if os.path.exists(ldv_tmp):
                                                 os.remove(ldv_tmp)
-                                            o["_ldv_stampata"] = False
-                                            print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
+                                            scaricata = scarica_ldv_da_shippings(page, context, cid, cognome, percorso_destinazione=ldv_tmp)
+                                            if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
+                                                os.replace(ldv_tmp, ldv_p)
+                                                o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
+                                            else:
+                                                if os.path.exists(ldv_tmp):
+                                                    os.remove(ldv_tmp)
+                                                o["_ldv_stampata"] = False
+                                                print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
+                    except Exception as e_shop:
+                        print(f"[SHOPIFY] Errore elaborazione ramo Shopify (proseguo con TikTok): {e_shop}")
+
 
                 # --- 2A. LATO TIKTOK ESTERO: gestione diretta via API TikTok (salta Angel) ---
                 if not target_singolo or isinstance(target_singolo, str):
