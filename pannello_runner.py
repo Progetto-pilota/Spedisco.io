@@ -1303,12 +1303,12 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             page = context.new_page()
 
 
-    cdp = context.new_cdp_session(page)
-    cdp.send("Browser.setDownloadBehavior", {
-        "behavior": "allowAndName",
-        "downloadPath": ARCHIVE_DIR,
-        "eventsEnabled": True,
-                })
+            cdp = context.new_cdp_session(page)
+            cdp.send("Browser.setDownloadBehavior", {
+                "behavior": "allowAndName",
+                "downloadPath": ARCHIVE_DIR,
+                "eventsEnabled": True,
+            })
 
 
             try:
