@@ -912,8 +912,8 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
                 print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
                 return False
     
-            print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
-            return True
+                print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
+                return True
     
     
     except Exception as e:
