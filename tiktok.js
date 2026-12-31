@@ -1,4 +1,4 @@
-
+import fs from 'fs';
 import crypto from 'crypto';
 import sodium from 'libsodium-wrappers';
 
@@ -19,24 +19,18 @@ async function updateGithubSecret(secretName, secretValue) {
     'Content-Type': 'application/json'
   };
 
-  // 1. Ottieni la chiave pubblica del repository
-  const keyRes = await fetch(`https://github.com{REPO}/actions/secrets/public-key`, { headers });
+  const keyRes = await fetch(`https://api.github.com/repos/${REPO}/actions/secrets/public-key`, { headers });
   const keyData = await keyRes.json();
 
-  // 2. Cripta il nuovo token
   const binkey = sodium.from_base64(keyData.key, sodium.base64_variants.ORIGINAL);
   const binsec = sodium.from_string(secretValue);
   const encBytes = sodium.crypto_box_seal(binsec, binkey);
   const encryptedValue = sodium.to_base64(encBytes, sodium.base64_variants.ORIGINAL);
 
-  // 3. Aggiorna il Secret su GitHub
-  await fetch(`https://github.com{REPO}/actions/secrets/${secretName}`, {
+  await fetch(`https://api.github.com/repos/${REPO}/actions/secrets/${secretName}`, {
     method: 'PUT',
     headers,
-    body: JSON.stringify({
-      encrypted_value: encryptedValue,
-      key_id: keyData.key_id
-    })
+    body: JSON.stringify({ encrypted_value: encryptedValue, key_id: keyData.key_id })
   });
 }
 
@@ -54,29 +48,21 @@ async function refreshTiktokSession() {
   if (response.code === 0) {
     const { access_token, refresh_token } = response.data;
     await updateGithubSecret('TIKTOK_REFRESH_TOKEN', refresh_token);
-    console.log('Sessione TikTok rinnovata con successo.');
     return access_token;
-  } else {
-    throw new Error(`Errore rinnovo token: ${JSON.stringify(response)}`);
   }
+  throw new Error(`Errore rinnovo token: ${JSON.stringify(response)}`);
 }
 
 function generateSignature(path, params, bodyStr) {
-  // Ordina i parametri alfabeticamente escludendo 'sign' e 'access_token'
   const sortedKeys = Object.keys(params)
     .filter(k => k !== 'sign' && k !== 'access_token')
     .sort();
-
   const paramStr = sortedKeys.map(k => `${k}${params[k]}`).join('');
   const signString = `${APP_SECRET}${path}${paramStr}${bodyStr}${APP_SECRET}`;
-
-  return crypto
-    .createHmac('sha256', APP_SECRET)
-    .update(signString)
-    .digest('hex');
+  return crypto.createHmac('sha256', APP_SECRET).update(signString).digest('hex');
 }
 
-async function getAwaitingShipmentOrders(accessToken) {
+async function fetchTiktokOrders(accessToken) {
   const path = '/order/202309/orders/search';
   const params = {
     app_key: APP_KEY,
@@ -85,6 +71,7 @@ async function getAwaitingShipmentOrders(accessToken) {
     page_size: '50'
   };
 
+  // Leggiamo gli ordini in attesa di spedizione
   const bodyStr = JSON.stringify({ order_status: 'AWAITING_SHIPMENT' });
   params.sign = generateSignature(path, params, bodyStr);
 
@@ -99,25 +86,67 @@ async function getAwaitingShipmentOrders(accessToken) {
   });
 
   const response = await res.json();
-
-  if (response.code === 0) {
-    const orders = response.data?.orders || [];
-    console.log(`Trovati ${orders.length} ordini in attesa di spedizione:`);
-    for (const order of orders) {
-      console.log(`- ID Ordine: ${order.id} | Creato il: ${order.create_time}`);
-    }
-    return orders;
-  } else {
-    throw new Error(`Errore lettura ordini: ${JSON.stringify(response)}`);
+  if (response.code !== 0) {
+    throw new Error(`Errore lettura ordini TikTok: ${JSON.stringify(response)}`);
   }
+
+  return response.data?.orders || [];
+}
+
+function formattaOrdinePerPannello(ttOrder) {
+  const numArticoli = (ttOrder.line_items || []).reduce((acc, item) => acc + (item.quantity || 1), 0);
+  const paese = ttOrder.recipient_address?.region_code === 'IT' ? 'Italia' : (ttOrder.recipient_address?.region || 'Non verificato');
+  const dataCreazione = ttOrder.create_time
+    ? new Date(ttOrder.create_time * 1000).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })
+    : 'Data N/D';
+
+  return {
+    id: String(ttOrder.id),
+    cliente: ttOrder.buyer_user_id || ttOrder.recipient_address?.name || 'Cliente TikTok',
+    articoli: `${numArticoli} ${numArticoli === 1 ? 'articolo' : 'articoli'}`,
+    data: dataCreazione,
+    stato_tiktok: 'in attesa di spedizione',
+    paese_destinazione: paese,
+    tracking: ttOrder.tracking_number || '',
+    corriere: ttOrder.shipping_provider || ''
+  };
 }
 
 async function main() {
-  const token = await refreshTiktokSession();
-  await getAwaitingShipmentOrders(token);
+  const filePath = 'stato_ordini.json';
+  let statoAttuale = { tiktok_seller_sync_ok: true, orders: [] };
+
+  if (fs.existsSync(filePath)) {
+    statoAttuale = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  }
+
+  try {
+    const token = await refreshTiktokSession();
+    const nuoviOrdiniTT = await fetchTiktokOrders(token);
+    const mappaNuovi = new Map(nuoviOrdiniTT.map(o => [String(o.id), formattaOrdinePerPannello(o)]));
+
+    // Mantiene gli ordini Shopify e aggiorna/aggiunge quelli TikTok senza sovrascrivere i tracking già creati
+    const ordiniAggiornati = statoAttuale.orders.map(ordineEsistente => {
+      if (mappaNuovi.has(String(ordineEsistente.id))) {
+        const datiFreschi = mappaNuovi.get(String(ordineEsistente.id));
+        mappaNuovi.delete(String(ordineEsistente.id));
+        return { ...ordineEsistente, ...datiFreschi };
+      }
+      return ordineEsistente;
+    });
+
+    // Inserisce in cima gli ordini TikTok appena arrivati
+    statoAttuale.orders = [...mappaNuovi.values(), ...ordiniAggiornati];
+    statoAttuale.tiktok_seller_sync_ok = true;
+
+    fs.writeFileSync(filePath, JSON.stringify(statoAttuale, null, 2), 'utf-8');
+    console.log(`Sincronizzati ${nuoviOrdiniTT.length} ordini TikTok in stato_ordini.json`);
+  } catch (err) {
+    console.error(err);
+    statoAttuale.tiktok_seller_sync_ok = false;
+    fs.writeFileSync(filePath, JSON.stringify(statoAttuale, null, 2), 'utf-8');
+    process.exit(1);
+  }
 }
 
-main().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+main();
