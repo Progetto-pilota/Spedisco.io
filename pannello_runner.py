@@ -1211,6 +1211,83 @@ def evadi_tiktok_estero_api(cid, shop_cipher_ordine="", is_ristampa=False, tipo_
         print(f"[TIKTOK ESTERO] Errore evasione ordine {cid}: {e}")
         return {"id": cid, "ldv_stampata": False, "bolla_stampata": False}
 
+def crea_distinte_spedisci():
+    """Chiude la distinta su Angel Spedisci.online per tutti i contratti attivi (Interno, GLS, ecc.) affinché trasmetta i tracking."""
+    distinte_create = 0
+    with sync_playwright() as p:
+        browser = p.chromium.connect_over_cdp("http://localhost:9222")
+        context = browser.contexts[0]
+        page = context.new_page()
+        try:
+            page.goto(f"{BASE_SPEDISCI}/shippinglists/create", wait_until="networkidle")
+            page.wait_for_timeout(2500)
+            if not assicura_login_spedisci(page):
+                raise RuntimeError("Login Spedisci.online non riuscito per creazione distinta")
+            if "/shippinglists/create" not in page.url:
+                page.goto(f"{BASE_SPEDISCI}/shippinglists/create", wait_until="networkidle")
+                page.wait_for_timeout(2500)
+
+            # Individua la select del filtro Contratto
+            select_contratto = page.locator("select").nth(1)
+            opzioni = select_contratto.locator("option")
+            valori_contratti = []
+            for i in range(opzioni.count()):
+                val = opzioni.nth(i).get_attribute("value") or ""
+                txt = opzioni.nth(i).inner_text().strip()
+                if val and txt and "tutti" not in txt.lower() and "seleziona" not in txt.lower():
+                    valori_contratti.append((val, txt))
+
+            print(f"[DISTINTA] Contratti rilevati: {[t for _, t in valori_contratti]}")
+
+            for val, txt in valori_contratti:
+                select_contratto.select_option(value=val)
+                page.wait_for_timeout(2000)
+
+                righe = page.locator("table tbody tr")
+                num_righe = righe.count()
+                if num_righe == 0 or "nessun" in righe.first.inner_text().lower():
+                    print(f"[DISTINTA] Contratto '{txt}': nessuna spedizione da chiudere.")
+                    continue
+
+                # Clicca su "Seleziona 100" per selezionare tutte le LDV del contratto
+                btn_sel100 = page.get_by_role("button", name="Seleziona 100")
+                if btn_sel100.count() > 0:
+                    btn_sel100.first.click()
+                else:
+                    chk_all = page.locator("table thead input[type='checkbox']").first
+                    if chk_all.count() > 0:
+                        chk_all.check(force=True)
+                page.wait_for_timeout(1000)
+
+                # Clicca sul pulsante blu "Crea Distinta"
+                btn_crea = page.get_by_role("button", name="Crea Distinta")
+                if btn_crea.count() > 0 and btn_crea.first.is_enabled():
+                    btn_crea.first.click()
+                    page.wait_for_timeout(2000)
+                    # Conferma eventuale popup modale
+                    for label_conf in ("Conferma", "Crea", "Sì", "OK"):
+                        btn_ok = page.locator(".modal.show button, .swal2-confirm").filter(has_text=re.compile(label_conf, re.I))
+                        if btn_ok.count() > 0 and btn_ok.first.is_visible():
+                            btn_ok.first.click()
+                            page.wait_for_timeout(2500)
+                            break
+                    distinte_create += 1
+                    print(f"[DISTINTA] Distinta creata con successo per contratto '{txt}' ({num_righe} LDV).")
+                    # Ricarica la pagina per passare puliti al secondo contratto
+                    page.goto(f"{BASE_SPEDISCI}/shippinglists/create", wait_until="networkidle")
+                    page.wait_for_timeout(2000)
+                    select_contratto = page.locator("select").nth(1)
+
+        finally:
+            try:
+                page.close()
+            except Exception:
+                pass
+    return distinte_create
+
+
+
+
 
 def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto"):
     if isinstance(target_singolo, dict) and (target_singolo.get("financial_status") == "refunded" or target_singolo.get("cancelled_at")):
