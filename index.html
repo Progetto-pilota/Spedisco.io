@@ -155,7 +155,7 @@ function renderizzaTabella(ordini) {
             : pronto
               ? `<span class="badge b-ok">✅ ${isTikTok ? (statoTikTok === "consegnati" ? "Consegnato" : "In attesa di ritiro · distinta completata") : "Ordine già evaso (LDV OK)"}</span>${trkHtml}`
             : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
-    const btnLabel = rimborsato ? "Non da evadere" : (destinazioneEstera || paeseNonVerificato ? "Escluso" : (bollaBloccata ? "Bolla non ristampabile" : (statoSconosciuto ? "Verifica TikTok" : (pronto ? "🖨️ Ristampa" : (isTikTok ? (tiktokDaSpedire ? "⚡ Evadi con Spedisci" : "Non da evadere") : "⚡ Evadi")))));
+    const btnLabel = rimborsato ? "Non da evadere" : (paeseNonVerificato ? "Paese N/D" : (bollaBloccata ? "Bolla non ristampabile" : (statoSconosciuto ? "Verifica TikTok" : (pronto ? "🖨️ Ristampa" : (isTikTok ? (tiktokDaSpedire ? (destinazioneEstera ? "🌍 Evadi con TikTok" : "⚡ Evadi con Spedisci") : "Non da evadere") : "⚡ Evadi")))));
     const cmdArg = pronto ? `ristampa_${o.id}` : `${o.id}`;
     const btnAttr = (rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && !pronto && !tiktokDaSpedire))
       ? 'disabled style="opacity:.55;cursor:not-allowed;"'
