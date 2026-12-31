@@ -879,7 +879,7 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         try:
             pdf_catturato = []
 
-        def intercetta_pdf(response):
+            def intercetta_pdf(response):
             try:
                 ct = response.headers.get("content-type", "").lower()
                 if "application/pdf" in ct and response.status == 200:
