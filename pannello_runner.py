@@ -1704,6 +1704,8 @@ def sincronizza_dashboard_web(orders_shopify):
             "stato_tiktok": str(o.get("stato_tiktok", "")),
             "paese_destinazione": str(o.get("paese_destinazione", "")),
             "shop_cipher": str(o.get("shop_cipher", "")),
+            "tracking": str(o.get("tracking", "") or "").strip(),
+            "corriere": str(o.get("corriere", "") or "").strip(),
         }
 
 
