@@ -1,15 +1,6 @@
 {
   "orders": [
     {
-      "id": "577022901226477764",
-      "data": "31/12/2026 12:46",
-      "cliente": "R***lys F***eroa",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Francia",
-      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
-    },
-    {
       "id": "577022878148500401",
       "data": "31/12/2026 12:12",
       "cliente": "K***a O**",
@@ -98,6 +89,15 @@
       "stato_tiktok": "In attesa di spedizione",
       "paese_destinazione": "Italia",
       "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
+    },
+    {
+      "id": "577022901226477764",
+      "data": "31/12/2026 12:46",
+      "cliente": "R***lys F***eroa",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577022265227647934",
