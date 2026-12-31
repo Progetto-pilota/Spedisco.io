@@ -1009,8 +1009,12 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
                 raise RuntimeError(f"Errore API Ordini TikTok: {res}")
             return res.get("data", {}).get("orders", [])
 
-        # 1. PRIORITÀ: Tutti gli ordini da spedire (Italia + Estero)
-        ordini_da_spedire = esegui_ricerca_ordini({"order_status": "AWAITING_SHIPMENT"}, 50)
+        # 1. PRIORITÀ: Tutti gli ordini da spedire o in verifica (Italia + Estero)
+          ordini_da_spedire = (
+              esegui_ricerca_ordini({"order_status": "AWAITING_SHIPMENT"}, 50) +
+              esegui_ricerca_ordini({"order_status": "ON_HOLD"}, 50)
+          )
+
         # 2. STORICO: Ultimi 25 ordini generali per aggiornare spediti/consegnati
         ordini_recenti = esegui_ricerca_ordini({}, 25)
 
