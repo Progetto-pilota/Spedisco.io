@@ -2,654 +2,840 @@
   "orders": [
     {
       "id": "577022901226477764",
+      "data": "31/12/2026 12:46",
       "cliente": "R***lys F***eroa",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577022878148500401",
+      "data": "31/12/2026 12:12",
       "cliente": "K***a O**",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577022872829270978",
+      "data": "31/12/2026 11:45",
       "cliente": "nicola manzotti",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022757080242469",
+      "data": "31/12/2026 04:58",
       "cliente": "T***ra G***enko",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577022759346280856",
+      "data": "31/12/2026 04:37",
       "cliente": "S***hanie N**",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577022701766154314",
+      "data": "31/12/2026 01:21",
       "cliente": "l*** d***hin",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577022630360553926",
+      "data": "30/12/2026 23:35",
       "cliente": "D***a B***lla",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577022483621321145",
+      "data": "30/12/2026 20:01",
       "cliente": "anna carofaro",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022396644301584",
+      "data": "30/12/2026 17:42",
       "cliente": "Sharon Orefice",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022362353834432",
+      "data": "30/12/2026 16:43",
       "cliente": "Marilena Perretta",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022240179067642",
+      "data": "30/12/2026 13:07",
       "cliente": "Erika Albanese",
       "articoli": "4 articoli",
       "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022265227647934",
+      "data": "30/12/2026 13:50",
       "cliente": "B***li L***th D***n C***res",
       "articoli": "1 articolo",
       "stato_tiktok": "In attesa di ritiro",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577022201085335916",
+      "data": "30/12/2026 12:02",
       "cliente": "s***nnie d***het",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577022158062328352",
+      "data": "30/12/2026 10:37",
       "cliente": "ionolgaonceanu Onceanu",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577022101549652953",
+      "data": "30/12/2026 08:09",
       "cliente": "Elisabetta Berronero",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021826995165839",
+      "data": "29/12/2026 21:16",
       "cliente": "A***e M***ton",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577021804364012276",
+      "data": "29/12/2026 20:32",
       "cliente": "stella71 campione antoniett",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021782600620788",
+      "data": "29/12/2026 20:09",
       "cliente": "stella71 campione antoniett",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021782962903075",
+      "data": "29/12/2026 20:05",
       "cliente": "Carmen Zevola zevola",
       "articoli": "3 articoli",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021732952775547",
+      "data": "29/12/2026 19:03",
       "cliente": "jakeline puccio",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021709437344014",
+      "data": "29/12/2026 18:19",
       "cliente": "Noemi Andronico",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021616645512059",
+      "data": "29/12/2026 15:55",
       "cliente": "jakeline puccio",
       "articoli": "3 articoli",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021600395991646",
+      "data": "29/12/2026 15:22",
       "cliente": "Antonino todaro",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021578981906943",
+      "data": "29/12/2026 15:00",
       "cliente": "M***l A** k***a",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577021242282711849",
+      "data": "28/12/2026 23:49",
       "cliente": "Daniela Rossi",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021184720738433",
+      "data": "28/12/2026 22:14",
       "cliente": "ERIKA CARRI DELO INSTRUMENTS",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577021055270426693",
+      "data": "28/12/2026 19:19",
       "cliente": "ella Palumbo",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020862241086223",
+      "data": "28/12/2026 14:57",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020738676169032",
+      "data": "28/12/2026 09:11",
       "cliente": "Valentina Cali’",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020642978928714",
+      "data": "28/12/2026 01:16",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577020438265109165",
+      "data": "27/12/2026 20:27",
       "cliente": "Luisanna Meloni",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020341785106945",
+      "data": "27/12/2026 18:02",
       "cliente": "Haiumi Pellegatta",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020285354416701",
+      "data": "27/12/2026 17:02",
       "cliente": "laura Bonora",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020253468531161",
+      "data": "27/12/2026 15:46",
       "cliente": "Mariella Pineda",
       "articoli": "2 articoli",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020210686368485",
+      "data": "27/12/2026 14:37",
       "cliente": "Lara Lucon",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577020158093662273",
+      "data": "27/12/2026 12:56",
       "cliente": "N***ara R***iguez",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577019931776162689",
+      "data": "27/12/2026 01:23",
       "cliente": "a***le r***ursé",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577019885786929865",
+      "data": "26/12/2026 23:57",
       "cliente": "ester pagliara",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Italia"
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE"
     },
     {
       "id": "577019611755289189",
+      "data": "26/12/2026 16:33",
       "cliente": "B***riz G***alez R***iguez",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577019054433474777",
+      "data": "25/12/2026 18:35",
       "cliente": "S***ie N***en",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "577018751308110264",
+      "data": "25/12/2026 01:36",
       "cliente": "N***sha A***n",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "577017539405978334",
+      "data": "22/12/2026 17:33",
       "cliente": "l***nne a***é",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577017022247115524",
+      "data": "21/12/2026 18:26",
       "cliente": "L***ent L***ri",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577014597150808066",
+      "data": "17/12/2026 19:18",
       "cliente": "Alice Rivière - Bertin",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577014366401895270",
+      "data": "17/12/2026 12:08",
       "cliente": "Marjorie huberlant",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577013943111424871",
+      "data": "16/12/2026 20:06",
       "cliente": "Myléna Moreau duchateau",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577012101980330472",
+      "data": "14/12/2026 12:16",
       "cliente": "Kriszta Farkas",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "577011355943213954",
+      "data": "13/12/2026 13:40",
       "cliente": "A*** C***les",
       "articoli": "1 articolo",
       "stato_tiktok": "In transito",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577010973582334871",
+      "data": "12/12/2026 22:24",
       "cliente": "Christel krauss",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577010495292545236",
+      "data": "12/12/2026 10:33",
       "cliente": "Lina Palma",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577009167090621049",
+      "data": "10/12/2026 17:42",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577007666978396466",
+      "data": "08/12/2026 18:47",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577007665137162546",
+      "data": "08/12/2026 18:45",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577006998746274700",
+      "data": "07/12/2026 20:58",
       "cliente": "Tessa Lietzau",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "577006789634136247",
+      "data": "07/12/2026 18:27",
       "cliente": "Nathalie calvet",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "577002810902747840",
+      "data": "02/12/2026 19:01",
       "cliente": "Frieda Zimmer",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576995226033690754",
+      "data": "24/11/2026 21:14",
       "cliente": "Sarah Elezaj",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576994625129519846",
+      "data": "24/11/2026 02:26",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576994528156293411",
+      "data": "23/11/2026 23:26",
       "cliente": "Simina Vezeanu",
       "articoli": "2 articoli",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576994108628375909",
+      "data": "23/11/2026 14:57",
       "cliente": "Lina Johnson",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576992348263061722",
+      "data": "21/11/2026 12:08",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576991911468243246",
+      "data": "20/11/2026 21:15",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576991849880853499",
+      "data": "20/11/2026 20:13",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576990793413139378",
+      "data": "19/11/2026 15:46",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576990218716158143",
+      "data": "18/11/2026 20:31",
       "cliente": "Carlos Mendoza jimenez",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576989455030720863",
+      "data": "17/11/2026 22:33",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576989372572867543",
+      "data": "17/11/2026 19:17",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576989197546199278",
+      "data": "17/11/2026 16:51",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576987698043132645",
+      "data": "15/11/2026 17:25",
       "cliente": "Aurea Buceta",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576987656137317136",
+      "data": "15/11/2026 16:26",
       "cliente": "Hb Optique Lauren Benainous",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia"
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq"
     },
     {
       "id": "576985833493076281",
+      "data": "13/11/2026 14:38",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576981640680609871",
+      "data": "07/11/2026 23:21",
       "cliente": "Ghofrane El kaimi",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576978328958311127",
+      "data": "03/11/2026 14:02",
       "cliente": "Halime Firat",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576978244587068119",
+      "data": "03/11/2026 10:51",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576977369505110281",
+      "data": "02/11/2026 08:43",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576976805497445365",
+      "data": "01/11/2026 10:20",
       "cliente": "Nadia ahchiri",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576976343184546602",
+      "data": "31/10/2026 11:34",
       "cliente": "souad Haidara",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576975955386800713",
+      "data": "30/10/2026 18:17",
       "cliente": "A***n K***alp",
       "articoli": "2 articoli",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576975464999262484",
+      "data": "29/10/2026 22:30",
       "cliente": "Zahra tanouti",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576965661979024338",
+      "data": "12/10/2026 14:09",
       "cliente": "E***a Q***oz v***squez",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576954258019620976",
+      "data": "20/09/2026 16:22",
       "cliente": "Cliente TikTok",
       "articoli": "4 articoli",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576953478122805603",
+      "data": "18/09/2026 22:38",
       "cliente": "G***a B***hel",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576953318525737500",
+      "data": "18/09/2026 16:58",
       "cliente": "I***ella C***olly",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "576945499779537746",
+      "data": "02/09/2026 08:37",
       "cliente": "N***la K***e",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "576942404230224196",
+      "data": "26/08/2026 23:16",
       "cliente": "M***e M***ney",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "576938851872315521",
+      "data": "18/08/2026 21:13",
       "cliente": "A** G***na",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Germania"
+      "paese_destinazione": "Germania",
+      "shop_cipher": "GCP_QC9x9gAAAADz889_LKX70cY6DEo9lrKo"
     },
     {
       "id": "576920401579842233",
+      "data": "07/07/2026 08:21",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576903741668956509",
+      "data": "01/06/2026 23:57",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "576864652488317252",
+      "data": "02/03/2026 01:41",
       "cliente": "M***alen P***t",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576852753595013837",
+      "data": "01/02/2026 22:03",
       "cliente": "H***or A***l",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576839120150043219",
+      "data": "02/01/2026 04:45",
       "cliente": "L*** M***rthy",
       "articoli": "4 articoli",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "576837004961814603",
+      "data": "28/12/2025 09:31",
       "cliente": "Cliente TikTok",
       "articoli": "1 articolo",
       "stato_tiktok": "Annullato",
-      "paese_destinazione": "Spagna"
+      "paese_destinazione": "Spagna",
+      "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1"
     },
     {
       "id": "576831004026837855",
+      "data": "13/12/2025 02:17",
       "cliente": "K*** B***ley",
       "articoli": "1 articolo",
       "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Irlanda"
+      "paese_destinazione": "Irlanda",
+      "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6"
     },
     {
       "id": "1044",
