@@ -32,7 +32,7 @@ BASE_SPEDISCI = "https://angel.spedisci.online"
 REPO_NAME = os.environ.get("GITHUB_REPOSITORY", "Progetto-pilota/Spedisco.io")
 GITHUB_API_URL = f"https://api.github.com/repos/{REPO_NAME}/contents/stato_ordini.json"
 
-SUMATRA_PATH = r"C:\Users\Utente\AppData\Local\SumatraPDF\SumatraPDF.exe"
+SUMATRA_PATH = r"C:\automazioneordini\SumatraPDF.exe"
 EDGE_PATH = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PROFILE_DIR = r"C:\actions-runner\chrome-profilo"
 
