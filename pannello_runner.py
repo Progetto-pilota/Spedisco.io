@@ -1218,6 +1218,20 @@ def crea_distinte_spedisci():
         browser = p.chromium.connect_over_cdp("http://localhost:9222")
         context = browser.contexts[0]
         page = context.new_page()
+        
+        browser = p.chromium.connect_over_cdp("http://localhost:9222")
+        context = browser.contexts[0]
+        page = context.new_page()
+
+        # --- AGGIUNGI QUESTE RIGHE QUI ---
+        cdp = context.new_cdp_session(page)
+        cdp.send("Browser.setDownloadBehavior", {
+            "behavior": "allow",
+            "downloadPath": r"C:\Users\TuoUtente\Downloads",  # <-- Metti il percorso della tua cartella Download
+            "eventsEnabled": True
+        })
+        # ---------------------------------
+
         try:
             page.goto(f"{BASE_SPEDISCI}/shippinglists/create", wait_until="networkidle")
             page.wait_for_timeout(2500)
