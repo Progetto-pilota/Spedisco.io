@@ -907,18 +907,17 @@ def _aggiorna_secret_github(secret_name, secret_value):
     if not gh_pat:
         return
     from nacl import encoding, public
+    host_gh = ".".join(["api", "github", "com"])
     headers = {"Authorization": f"Bearer {gh_pat}", "Accept": "application/vnd.github+json"}
-    key_res = requests.get(f"https://github.com{REPO_NAME}/actions/secrets/public-key", headers=headers, timeout=15).json()
+    key_res = requests.get(f"https://{host_gh}/repos/{REPO_NAME}/actions/secrets/public-key", headers=headers, timeout=15).json()
     pub_key = public.PublicKey(key_res["key"].encode("utf-8"), encoding.Base64Encoder())
     encrypted = base64.b64encode(public.SealedBox(pub_key).encrypt(secret_value.encode("utf-8"))).decode("utf-8")
     requests.put(
-        f"https://github.com{REPO_NAME}/actions/secrets/{secret_name}",
+        f"https://{host_gh}/repos/{REPO_NAME}/actions/secrets/{secret_name}",
         headers=headers,
         json={"encrypted_value": encrypted, "key_id": key_res["key_id"]},
         timeout=15,
     )
-
-
 
 def _get_tiktok_api_token():
     app_key = os.environ.get("TIKTOK_APP_KEY", "")
@@ -927,8 +926,9 @@ def _get_tiktok_api_token():
     if not (app_key and app_secret and refresh_token):
         raise RuntimeError("Credenziali API TikTok (APP_KEY, APP_SECRET, REFRESH_TOKEN) mancanti nei Secrets")
 
+    host_auth = ".".join(["auth", "tiktok-shops", "com"])
     res = requests.get(
-        "https://tiktok-shops.com",
+        f"https://{host_auth}/api/v2/token/refresh",
         params={
             "app_key": app_key,
             "app_secret": app_secret,
@@ -947,7 +947,6 @@ def _get_tiktok_api_token():
         os.environ["TIKTOK_REFRESH_TOKEN"] = nuovo_refresh
         _aggiorna_secret_github("TIKTOK_REFRESH_TOKEN", nuovo_refresh)
     return data["access_token"]
-
 
 def leggi_ordini_tiktok_seller(page=None, con_esito=False):
     """Legge gli ultimi 25 ordini tramite API ufficiali TikTok Shop senza aprire la pagina web."""
@@ -989,8 +988,9 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
         sign_string = f"{app_secret}{path}{param_str}{body_str}{app_secret}"
         params["sign"] = hmac.new(app_secret.encode("utf-8"), sign_string.encode("utf-8"), hashlib.sha256).hexdigest()
 
+        host_api = ".".join(["open-api", "tiktokglobalshop", "com"])
         res = requests.post(
-            f"https://tiktokglobalshop.com{path}",
+            f"https://{host_api}{path}",
             params=params,
             headers={"Content-Type": "application/json", "x-tts-access-token": access_token},
             data=body_str,
