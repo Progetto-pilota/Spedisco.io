@@ -1302,6 +1302,15 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             context = browser.contexts[0]
             page = context.new_page()
 
+
+                cdp = context.new_cdp_session(page)
+                cdp.send("Browser.setDownloadBehavior", {
+                    "behavior": "allowAndName",
+                    "downloadPath": ARCHIVE_DIR,
+                    "eventsEnabled": True,
+                })
+
+
             try:
                 # --- 1. LATO SHOPIFY (/shopify) ---
                 if not target_singolo or isinstance(target_singolo, dict):
