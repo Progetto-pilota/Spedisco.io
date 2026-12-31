@@ -24,4 +24,7 @@ jobs:
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
           SPEDISCI_USER: ${{ secrets.SPEDISCI_USER }}
           SPEDISCI_PASS: ${{ secrets.SPEDISCI_PASS }}
+          SPEDISCI_CLIENT_ID: ${{ secrets.SPEDISCI_CLIENT_ID }}
+          SPEDISCI_CLIENT_SECRET: ${{ secrets.SPEDISCI_CLIENT_SECRET }}
+
         run: py process_orders.py
