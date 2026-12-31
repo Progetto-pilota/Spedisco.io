@@ -1028,6 +1028,21 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
 
         tutti_raw = []
         tot_da_spedire = 0
+                # Diagnostica diretta su ordine Spagna 577022630360553926
+        p_det = {
+            "app_key": app_key,
+            "timestamp": str(int(time.time())),
+            "shop_cipher": shops_list[0]["cipher"],
+            "ids": "577022630360553926",
+        }
+        p_det["sign"] = firma_api("/order/202309/orders", p_det)
+        res_det = requests.get(
+            f"https://{host_api}/order/202309/orders",
+            params=p_det,
+            headers={"x-tts-access-token": access_token},
+            timeout=15,
+        ).json()
+        print("[DEBUG ORDINE SPAGNA]:", json.dumps(res_det, ensure_ascii=False))
 
         # 2. Interroga ogni mercato europeo (IT, FR, ES, ecc.)
         for sh in shops_list:
