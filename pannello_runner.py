@@ -877,15 +877,15 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         return False
 
         try:
-        pdf_catturato = []
+            pdf_catturato = []
 
-        def intercetta_pdf(response):
-            try:
-                ct = response.headers.get("content-type", "").lower()
-                if "application/pdf" in ct and response.status == 200:
-                    body = response.body()
-                    if body and body.startswith(b"%PDF-"):
-                        pdf_catturato.append(body)
+            def intercetta_pdf(response):
+                try:
+                    ct = response.headers.get("content-type", "").lower()
+                    if "application/pdf" in ct and response.status == 200:
+                        body = response.body()
+                        if body and body.startswith(b"%PDF-"):
+                            pdf_catturato.append(body)
             except Exception:
                 pass
 
