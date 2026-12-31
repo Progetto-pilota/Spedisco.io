@@ -1788,7 +1788,13 @@ if __name__ == "__main__":
         sincronizza_dashboard_web(ordini_attuali)
     elif comando == "nuovi":
         elabora_spedizioni(ordini_attuali, None, is_ristampa=False, tipo_stampa="tutto")
+        time.sleep(4)
         sincronizza_dashboard_web(get_shopify_orders())
+    elif comando == "distinta":
+        create_count = crea_distinte_spedisci()
+        time.sleep(4)
+        sincronizza_dashboard_web(get_shopify_orders())
+        print(f"Distinte chiuse: {create_count}. Tracking sincronizzati.")
     else:
         cmd_low = comando.lower()
         tipo_stampa = "tutto"
@@ -1802,12 +1808,6 @@ if __name__ == "__main__":
             is_ristampa = True
         elif cmd_low.startswith("ristampa"):
             is_ristampa = True
-        elif comando == "distinta":
-            create_count = crea_distinte_spedisci()
-            time.sleep(3)
-            sincronizza_dashboard_web(orders_shopify)
-            print(f"Distinte chiuse: {create_count}. Tracking sincronizzati.")
-
 
         cid_cercato = re.sub(r"(?i)^(ristampa|ldv|bolla)[:_\s-]*", "", comando).replace("#", "").strip()
         is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
@@ -1834,4 +1834,6 @@ if __name__ == "__main__":
             elabora_spedizioni(ordini_attuali, target_shop, is_ristampa=is_ristampa, tipo_stampa=tipo_stampa)
 
         if not is_ristampa:
+            time.sleep(4)
             sincronizza_dashboard_web(get_shopify_orders())
+
