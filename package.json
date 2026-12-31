@@ -1,8 +1,0 @@
-{
-  "name": "tiktok-seller-bot",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": {
-    "libsodium-wrappers": "^0.7.15"
-  }
-}
