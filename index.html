@@ -157,9 +157,10 @@ function renderizzaTabella(ordini) {
             : `<span class="badge b-wait">⏳ Da elaborare</span>${trkHtml}`;
     const btnLabel = rimborsato ? "Non da evadere" : (paeseNonVerificato ? "Paese N/D" : (bollaBloccata ? "Bolla non ristampabile" : (statoSconosciuto ? "Verifica TikTok" : (pronto ? "🖨️ Ristampa" : (isTikTok ? (tiktokDaSpedire ? (destinazioneEstera ? "🌍 Evadi con TikTok" : "⚡ Evadi con Spedisci") : "Non da evadere") : "⚡ Evadi")))));
     const cmdArg = pronto ? `ristampa_${o.id}` : `${o.id}`;
-    const btnAttr = (rimborsato || destinazioneEstera || paeseNonVerificato || bollaBloccata || statoSconosciuto || (isTikTok && !pronto && !tiktokDaSpedire))
+    const btnAttr = (rimborsato || paeseNonVerificato || bollaBloccata || (isTikTok && !pronto && !tiktokDaSpedire))
       ? 'disabled style="opacity:.55;cursor:not-allowed;"'
       : `onclick="avvia('${cmdArg}')"`;
+
     const dataOrdine = o.data || o.data_ordine || o.created_at || o.create_time || o.date || "Data N/D";
       html += `<tr>
       <td><b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#475569; font-size:12px;">📅 ${dataOrdine}</span></td>
