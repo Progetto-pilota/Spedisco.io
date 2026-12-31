@@ -1211,26 +1211,29 @@ def evadi_tiktok_estero_api(cid, shop_cipher_ordine="", is_ristampa=False, tipo_
         print(f"[TIKTOK ESTERO] Errore evasione ordine {cid}: {e}")
         return {"id": cid, "ldv_stampata": False, "bolla_stampata": False}
 
+import os  # Assicurati che sia importato in cima al file
+
 def crea_distinte_spedisci():
     """Chiude la distinta su Angel Spedisci.online per tutti i contratti attivi (Interno, GLS, ecc.) affinché trasmetta i tracking."""
     distinte_create = 0
+    cartella_download = os.path.join(os.path.expanduser("~"), "Downloads")
+
     with sync_playwright() as p:
         browser = p.chromium.connect_over_cdp("http://localhost:9222")
-        context = browser.contexts[0]
-        page = context.new_page()
         
-        browser = p.chromium.connect_over_cdp("http://localhost:9222")
-        context = browser.contexts[0]
+        # Copia i cookie dal Chrome già aperto e crea un contesto che autorizza i download
+        cookies = browser.contexts[0].cookies()
+        context = browser.new_context(accept_downloads=True)
+        context.add_cookies(cookies)
         page = context.new_page()
 
-        # --- AGGIUNGI QUESTE RIGHE QUI ---
+        # Autorizza forzatamente i download via CDP nella cartella reale dell'utente
         cdp = context.new_cdp_session(page)
         cdp.send("Browser.setDownloadBehavior", {
             "behavior": "allow",
-            "downloadPath": r"C:\Users\TuoUtente\Downloads",  # <-- Metti il percorso della tua cartella Download
+            "downloadPath": cartella_download,
             "eventsEnabled": True
         })
-        # ---------------------------------
 
         try:
             page.goto(f"{BASE_SPEDISCI}/shippinglists/create", wait_until="networkidle")
@@ -1295,6 +1298,7 @@ def crea_distinte_spedisci():
         finally:
             try:
                 page.close()
+                context.close()
             except Exception:
                 pass
     return distinte_create
