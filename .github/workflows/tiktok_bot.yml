@@ -2,7 +2,7 @@ name: TikTok Seller Session (Node.js)
 
 on:
   schedule:
-    - cron: '0 */6 * * *' # Esegue ogni 6 ore
+  - cron: '*/5 * * * *' # Esegue ogni 6 ore
   workflow_dispatch:      # Permette l'avvio manuale
 
 jobs:
