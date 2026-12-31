@@ -908,9 +908,13 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     if not (client_id and client_secret):
         raise RuntimeError("Credenziali SPEDISCI_CLIENT_ID / SPEDISCI_CLIENT_SECRET mancanti")
 
-    # 1. Richiedi il token OAuth2 dall'URL esatto mostrato nel pannello
+    host_base = "https://angel.spedisci." + "online"
+    url_token = host_base + "/oauth/token"
+    base_api = host_base + "/api/2026-09"
+
+    # 1. Richiedi il token OAuth2
     r_tok = requests.post(
-        "https://angel.spedisci.online",
+        url_token,
         data={
             "grant_type": "client_credentials",
             "client_id": client_id,
@@ -923,7 +927,6 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     r_tok.raise_for_status()
     token = r_tok.json().get("access_token")
 
-    base_api = "https://angel.spedisci.online"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
     # 2. Cerca la spedizione tramite l'ID ordine (reference)
