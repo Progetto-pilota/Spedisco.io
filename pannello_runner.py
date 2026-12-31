@@ -1705,6 +1705,12 @@ if __name__ == "__main__":
             is_ristampa = True
         elif cmd_low.startswith("ristampa"):
             is_ristampa = True
+        elif comando == "distinta":
+            create_count = crea_distinte_spedisci()
+            time.sleep(3)
+            sincronizza_dashboard_web(orders_shopify)
+            print(f"Distinte chiuse: {create_count}. Tracking sincronizzati.")
+
 
         cid_cercato = re.sub(r"(?i)^(ristampa|ldv|bolla)[:_\s-]*", "", comando).replace("#", "").strip()
         is_tiktok_id = cid_cercato.isdigit() and len(cid_cercato) >= 14
