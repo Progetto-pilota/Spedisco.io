@@ -253,9 +253,10 @@ async function avvia(comando) {
     const daFare = ordiniCache.filter(o => {
       if (o.rimborsato || o.stato_pagamento === "refunded" || o.ldv_creata || o.evaso) return false;
       if (/^57\d{12,20}$/.test(String(o.id || ""))) {
-        return ["in attesa di spedizione", "da evadere"].includes(String(o.stato_tiktok || "").trim().toLowerCase()) &&
-          ["italia", "italy"].includes(String(o.paese_destinazione || "").trim().toLowerCase());
+        const paeseOk = String(o.paese_destinazione || "").trim() !== "" && String(o.paese_destinazione || "").trim().toLowerCase() !== "non verificato";
+        return ["in attesa di spedizione", "da evadere"].includes(String(o.stato_tiktok || "").trim().toLowerCase()) && paeseOk;
       }
+
       return true;
     });
     if (daFare.length === 0) {
