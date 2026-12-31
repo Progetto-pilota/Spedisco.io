@@ -878,53 +878,86 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
 
 
     try:
-        pdf_catturato = []
-
-        def intercetta_pdf(response):
-            try:
-                ct = response.headers.get("content-type", "").lower()
-                if "application/pdf" in ct and response.status == 200:
-                    body = response.body()
-                    if body and body.startswith(b"%PDF-"):
-                        pdf_catturato.append(body)
-            except Exception:
-                pass
-
-        # Ascolta su TUTTE le schede del browser (anche quelle appena aperte da window.open)
-        context.on("response", intercetta_pdf)
-        try:
-            btn.click(force=True)
-            # Attende fino a 20 secondi che arrivi la risposta PDF dal server
-            for _ in range(40):
-                if pdf_catturato:
-                    break
-                page.wait_for_timeout(500)
-        finally:
-            context.remove_listener("response", intercetta_pdf)
-
-        if not pdf_catturato:
-            raise RuntimeError("Nessuna risposta application/pdf ricevuta dal server")
-
-        with open(ldv_path, "wb") as f:
-            f.write(pdf_catturato[0])
-
-        if not pdf_file_valido(ldv_path):
+        if scarica_ldv_spedisci_api(cid, ldv_path):
+            print(f"[SPEDISCI API] LDV valida scaricata per ordine {cid}: {ldv_path}")
+            return True
+        if os.path.exists(ldv_path):
             os.remove(ldv_path)
-            print(f"[SHIPPINGS] PDF LDV non valido o illeggibile per la riga ordine {cid}: stampa bloccata.")
-            return False
-
-        print(f"[SHIPPINGS] LDV valida salvata da rete per ordine {cid}: {ldv_path}")
-        return True
+        print(f"[SPEDISCI API] PDF LDV non valido per ordine {cid}: stampa bloccata.")
+        return False
     except Exception as e:
         if os.path.exists(ldv_path):
             os.remove(ldv_path)
-        print(f"[SHIPPINGS] Download PDF non riuscito per ordine {cid}: {e}")
+        print(f"[SPEDISCI API] Download PDF non riuscito per ordine {cid}: {e}")
         return False
     finally:
         try:
             checkbox.uncheck(force=True)
         except Exception:
             pass
+
+
+
+   
+
+
+def scarica_ldv_spedisci_api(cid, ldv_path):
+    """Scarica la LDV in PDF direttamente dalle API ufficiali di Spedisci.online dato l'ID ordine (cid)."""
+    client_id = os.environ.get("SPEDISCI_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("SPEDISCI_CLIENT_SECRET", "").strip()
+    if not (client_id and client_secret):
+        raise RuntimeError("Credenziali SPEDISCI_CLIENT_ID / SPEDISCI_CLIENT_SECRET mancanti")
+
+    base_api = "https://spedisci.online"
+
+    r_tok = requests.post(
+        f"{base_api}/oauth/token",
+        json={
+            "grant_type": "client_credentials",
+            "client_id": client_id,
+            "client_secret": client_secret,
+        },
+        headers={"Accept": "application/json"},
+        timeout=20,
+    )
+    r_tok.raise_for_status()
+    token = r_tok.json().get("access_token")
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+
+    r_ship = requests.get(
+        f"{base_api}/shipments",
+        params={"reference": str(cid)},
+        headers=headers,
+        timeout=20,
+    )
+    r_ship.raise_for_status()
+    lista = r_ship.json().get("data", [])
+    if not lista:
+        raise RuntimeError(f"Nessuna spedizione trovata su Spedisci API per ordine {cid}")
+
+    tracking_ldv = lista[0].get("trackingNumber")
+    if not tracking_ldv:
+        raise RuntimeError(f"TrackingNumber mancante per ordine {cid}")
+
+    r_lbl = requests.get(
+        f"{base_api}/shipments/{tracking_ldv}/label",
+        params={"format": "pdf"},
+        headers=headers,
+        timeout=20,
+    )
+    r_lbl.raise_for_status()
+    pdf_b64 = r_lbl.json().get("pdf")
+    if not pdf_b64:
+        raise RuntimeError(f"PDF non disponibile via API per LDV {tracking_ldv}")
+
+    with open(ldv_path, "wb") as f:
+        f.write(base64.b64decode(pdf_b64))
+
+    return pdf_file_valido(ldv_path)
+
+
+
+
 
 
 
