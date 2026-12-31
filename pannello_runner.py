@@ -1019,6 +1019,9 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
         ordini_recenti = esegui_ricerca_ordini({}, 25)
 
         for o in ordini_da_spedire + ordini_recenti:
+            if reg_code != "IT":
+                print(f"[TIKTOK ESTERO RILEVATO] ID={cid} | stato={stato_raw} | reg_code={reg_code!r} | paese={paese!r}")
+
             cid = str(o.get("id", "")).strip()
             if not cid or cid in ordini:
                 continue
