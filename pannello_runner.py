@@ -916,16 +916,16 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
                 return True
     
     
-    except Exception as e:
-        if os.path.exists(ldv_path):
-            os.remove(ldv_path)
-        print(f"[SHIPPINGS] Download PDF non riuscito per ordine {cid}: {e}")
-        return False
-    finally:
-        try:
-            checkbox.uncheck(force=True)
-        except Exception:
-            pass
+            except Exception as e:
+                if os.path.exists(ldv_path):
+                    os.remove(ldv_path)
+                print(f"[SHIPPINGS] Download PDF non riuscito per ordine {cid}: {e}")
+                return False
+            finally:
+                try:
+                    checkbox.uncheck(force=True)
+                except Exception:
+                    pass
 
 
 def _aggiorna_secret_github(secret_name, secret_value):
