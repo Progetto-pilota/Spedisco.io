@@ -1105,6 +1105,111 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
     return (risultato, esito_ok) if con_esito else risultato
 
 
+def evadi_tiktok_estero_api(cid, shop_cipher_ordine="", is_ristampa=False, tipo_stampa="tutto"):
+    """Evade un ordine TikTok Estero (Spagna, Francia, ecc.) via API TikTok Shop senza passare da Spedisci.online."""
+    import hmac
+    import hashlib
+
+    ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+    ddt_path = os.path.join(ARCHIVE_DIR, f"ddt_tt_{cid}.pdf")
+
+    try:
+        app_key = os.environ["TIKTOK_APP_KEY"]
+        app_secret = os.environ["TIKTOK_APP_SECRET"]
+        access_token = _get_tiktok_api_token()
+        host_api = ".".join(["open-api", "tiktokglobalshop", "com"])
+
+        def firma_api(path, params, body_str=""):
+            sorted_keys = sorted(k for k in params.keys() if k not in ("sign", "access_token"))
+            param_str = "".join(f"{k}{params[k]}" for k in sorted_keys)
+            sign_string = f"{app_secret}{path}{param_str}{body_str}{app_secret}"
+            return hmac.new(app_secret.encode("utf-8"), sign_string.encode("utf-8"), hashlib.sha256).hexdigest()
+
+        # Se non abbiamo il shop_cipher dell'ordine, lo cerchiamo tra tutti i mercati
+        ciphers_da_provare = [shop_cipher_ordine] if shop_cipher_ordine else []
+        if not ciphers_da_provare:
+            p_sh = {"app_key": app_key, "timestamp": str(int(time.time()))}
+            p_sh["sign"] = firma_api("/authorization/202309/shops", p_sh)
+            r_sh = requests.get(f"https://{host_api}/authorization/202309/shops", params=p_sh, headers={"x-tts-access-token": access_token}, timeout=15).json()
+            ciphers_da_provare = [s["cipher"] for s in r_sh.get("data", {}).get("shops", []) if s.get("cipher")]
+
+        order_data = None
+        cipher_valido = ""
+        path_order = "/order/202309/orders"
+        for cp in ciphers_da_provare:
+            p_ord = {"app_key": app_key, "timestamp": str(int(time.time())), "shop_cipher": cp, "ids": str(cid)}
+            p_ord["sign"] = firma_api(path_order, p_ord)
+            res_ord = requests.get(f"https://{host_api}{path_order}", params=p_ord, headers={"x-tts-access-token": access_token}, timeout=20).json()
+            if res_ord.get("code") == 0 and res_ord.get("data", {}).get("orders"):
+                order_data = res_ord["data"]["orders"][0]
+                cipher_valido = cp
+                break
+
+        if not order_data:
+            raise RuntimeError(f"Ordine estero {cid} non trovato su nessun mercato europeo")
+
+        packages = order_data.get("packages", [])
+        if not packages or not packages[0].get("id"):
+            raise RuntimeError(f"Nessun package_id trovato per ordine estero {cid}")
+        package_id = str(packages[0]["id"])
+
+        # Prenota la spedizione su TikTok (Ship Package) se non è ristampa
+        stato_attuale = str(order_data.get("status") or "").upper()
+        if not is_ristampa and stato_attuale in ("AWAITING_SHIPMENT", "PARTIALLY_SHIPPING"):
+            path_ship = f"/fulfillment/202309/packages/{package_id}/ship"
+            p_ship = {"app_key": app_key, "timestamp": str(int(time.time())), "shop_cipher": cipher_valido}
+            body_ship = json.dumps({"handover_method": "PICKUP"}, separators=(",", ":"))
+            p_ship["sign"] = firma_api(path_ship, p_ship, body_ship)
+            res_ship = requests.post(
+                f"https://{host_api}{path_ship}",
+                params=p_ship,
+                headers={"Content-Type": "application/json", "x-tts-access-token": access_token},
+                data=body_ship,
+                timeout=20,
+            ).json()
+            if res_ship.get("code") != 0:
+                raise RuntimeError(f"Errore creazione etichetta TikTok {cid}: {res_ship}")
+            print(f"[TIKTOK ESTERO] Etichetta creata via API per {cid} (package_id={package_id}).")
+            time.sleep(2)
+
+        def scarica_doc_tiktok(doc_type, dest_path):
+            path_doc = f"/fulfillment/202309/packages/{package_id}/shipping_documents"
+            p_doc = {
+                "app_key": app_key,
+                "timestamp": str(int(time.time())),
+                "shop_cipher": cipher_valido,
+                "document_type": doc_type,
+                "document_size": "A6",
+            }
+            p_doc["sign"] = firma_api(path_doc, p_doc)
+            res_doc = requests.get(f"https://{host_api}{path_doc}", params=p_doc, headers={"x-tts-access-token": access_token}, timeout=20).json()
+            if res_doc.get("code") != 0:
+                raise RuntimeError(f"Errore download {doc_type}: {res_doc}")
+            doc_url = res_doc.get("data", {}).get("doc_url")
+            pdf_bytes = requests.get(doc_url, timeout=30).content
+            if len(pdf_bytes) <= 500 or not pdf_bytes.startswith(b"%PDF-"):
+                raise RuntimeError(f"PDF {doc_type} non valido per {cid}")
+            with open(dest_path, "wb") as f:
+                f.write(pdf_bytes)
+            return True
+
+        ldv_ok = False
+        if tipo_stampa in ("tutto", "ldv"):
+            if scarica_doc_tiktok("SHIPPING_LABEL", ldv_path):
+                ldv_ok = stampa_pdf(ldv_path, is_ldv=True)
+
+        bolla_ok = False
+        if tipo_stampa in ("tutto", "bolla"):
+            if tipo_stampa == "tutto" and not ldv_ok:
+                print(f"[TIKTOK ESTERO] {cid}: LDV non stampata, bolla bloccata.")
+            elif scarica_doc_tiktok("PACKING_SLIP", ddt_path):
+                bolla_ok = stampa_pdf(ddt_path, is_ldv=False)
+
+        return {"id": cid, "ldv_stampata": ldv_ok, "bolla_stampata": bolla_ok}
+
+    except Exception as e:
+        print(f"[TIKTOK ESTERO] Errore evasione ordine {cid}: {e}")
+        return {"id": cid, "ldv_stampata": False, "bolla_stampata": False}
 
 
 def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, tipo_stampa="tutto"):
