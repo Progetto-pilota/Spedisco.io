@@ -1,4 +1,3 @@
-
 name: Pannello Controllo Ordini
 
 on:
@@ -20,8 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installa librerie PDF
-        run: C:\Python312\python.exe -m pip install pypdf PyMuPDF
+      - name: Installa librerie PDF e API
+        run: C:\Python312\python.exe -m pip install pypdf PyMuPDF requests pynacl
 
       - name: Verifica librerie PDF
         run: C:\Python312\python.exe -c "import pypdf, fitz; print('Librerie PDF OK')"
@@ -29,6 +28,11 @@ jobs:
       - name: Esegui comando dal pannello web
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          TIKTOK_APP_KEY: ${{ secrets.TIKTOK_APP_KEY }}
+          TIKTOK_APP_SECRET: ${{ secrets.TIKTOK_APP_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_SHOP_CIPHER: ${{ secrets.TIKTOK_SHOP_CIPHER }}
           SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
           SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
