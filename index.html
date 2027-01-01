@@ -98,8 +98,6 @@ document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Prog
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
 if (!localStorage.getItem("gh_token")) {
   document.getElementById("cfgBox").open = true;
-  document.getElementById("modoTikTok").value = localStorage.getItem("modo_tiktok") || "tiktok_api";
-
 }
 
 function salvaCfg() {
@@ -275,13 +273,7 @@ async function avvia(comando) {
     }
   }
 
-  const modoTt = document.getElementById("modoTikTok")?.value || "tiktok_api";
-  if (modoTt === "tiktok_api" && comando !== "aggiorna" && comando !== "distinta") {
-    comando = `${comando}|tt_api`;
-  }
-
-  const base = "https://" + "https://github.com" + "/repos/";
-  const apiUrl = base + repo + "/actions/workflows/pannello.yml/dispatches";
+  const apiUrl = `https://api.github.com/repos/${repo}/actions/workflows/pannello.yml/dispatches`;
   mostra("⏳ Comando inviato al runner! La tabella si aggiornerà da sola appena finisce...", "ok");
 
   try {
