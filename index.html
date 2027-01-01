@@ -88,8 +88,26 @@
     </details>
   </div>
 </div>
- <script>
-  // Sostituisci con l'hash SHA-256 del tuo PIN (esempio sotto = "123456")
+<body>
+
+<!-- SCHERMATA DI BLOCCO ACCESSO REMOTO -->
+<div id="lock-screen" style="position:fixed;inset:0;background:#1e293b;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;">
+  <div style="background:#ffffff;padding:30px;border-radius:12px;width:90%;max-width:340px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+    <h2 style="margin:0 0 10px;color:#0f172a;font-size:20px;">🔒 Accesso Riservato</h2>
+    <p style="margin:0 0 16px;color:#64748b;font-size:14px;">Inserisci il PIN per gestire gli ordini</p>
+    <input type="password" id="pin-input" placeholder="••••••" inputmode="numeric"
+           style="width:100%;padding:12px;font-size:18px;text-align:center;letter-spacing:4px;border:2px solid #cbd5e1;border-radius:8px;margin:0 0 14px;"
+           onkeydown="if(event.key==='Enter') verificaPin()">
+    <button onclick="verificaPin()"
+            style="width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;margin:0;">
+      Sblocca Pannello
+    </button>
+    <p id="pin-error" style="color:#dc2626;font-size:13px;margin:12px 0 0;display:none;">PIN errato, riprova.</p>
+  </div>
+</div>
+
+<script>
+  // Hash SHA-256 del tuo PIN (quello attuale corrisponde a: 123456)
   const HASH_CORRETTO = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
   if (sessionStorage.getItem("pannello_sbloccato") === "ok") {
@@ -114,7 +132,9 @@
     }
   }
 </script>
+<!-- FINE SCHERMATA DI BLOCCO -->
 
+<div class="layout">
 
 
 
