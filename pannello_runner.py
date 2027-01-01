@@ -1251,7 +1251,8 @@ def evadi_tiktok_estero_api(cid, shop_cipher_ordine="", is_ristampa=False, tipo_
                 "timestamp": str(int(time.time())),
                 "shop_cipher": cipher_valido,
                 "document_type": doc_type,
-                "document_size": "A6",
+                "document_size": "A6" if doc_type == "SHIPPING_LABEL" else "A4",
+
             }
             p_doc["sign"] = firma_api(path_doc, p_doc)
             res_doc = requests.get(f"https://{host_api}{path_doc}", params=p_doc, headers={"x-tts-access-token": access_token}, timeout=20).json()
