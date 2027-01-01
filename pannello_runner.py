@@ -1164,6 +1164,8 @@ def leggi_ordini_tiktok_seller(page=None, con_esito=False):
                 "tracking": trk,
                 "corriere": corr,
                 "evaso": stato_it in ("In attesa di ritiro", "In transito", "Consegnati"),
+                "tipo_spedizione": str(o.get("shipping_type") or o.get("delivery_option_type") or "").strip().upper(),
+
             }
 
         esito_ok = True
@@ -1493,7 +1495,8 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                     if isinstance(target_singolo, str):
                         info_tt = mappa_tt_api.get(str(target_singolo), {})
                         paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
-                        if paese_tt and paese_tt not in ("italia", "italy", "non verificato"):
+                        tipo_sped = str(info_tt.get("tipo_spedizione", "")).strip().upper()
+                        if (paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM":
                             print(f"[TIKTOK ESTERO] Ordine {target_singolo} ({paese_tt}): evasione diretta via API TikTok.")
                             esito_est = evadi_tiktok_estero_api(
                                 target_singolo,
@@ -1508,7 +1511,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                         for info_tt in ordini_tt_api:
                             paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
                             stato_tt = str(info_tt.get("stato_tiktok", "")).strip().lower()
-                            if stato_tt == "in attesa di spedizione" and paese_tt and paese_tt not in ("italia", "italy", "non verificato"):
+                            if stato_tt == "in attesa di spedizione" and ((paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM"):
                                 print(f"[TIKTOK ESTERO] Elaborazione automatica ordine estero {info_tt['id']} ({paese_tt}) via API TikTok.")
                                 esito_est = evadi_tiktok_estero_api(
                                     info_tt["id"],
