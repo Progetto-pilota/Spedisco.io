@@ -280,7 +280,8 @@ async function avvia(comando) {
     comando = `${comando}|tt_api`;
   }
 
-  const apiUrl = `https://github.com{repo}/actions/workflows/pannello.yml/dispatches`;
+  const base = "https://" + "https://github.com" + "/repos/";
+  const apiUrl = base + repo + "/actions/workflows/pannello.yml/dispatches";
   mostra("⏳ Comando inviato al runner! La tabella si aggiornerà da sola appena finisce...", "ok");
 
   try {
