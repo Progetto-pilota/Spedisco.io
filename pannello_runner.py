@@ -1521,40 +1521,12 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                                     tipo_stampa=tipo_stampa,
                                 )
                                 tiktok_elaborati.append(esito_est)
+
+
+
+
+
                 
-
-                    
-                             
-    
-                     elif target_singolo is None and not is_ristampa:
-                         for info_tt in ordini_tt_api:
-                             paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
-                             stato_tt = str(info_tt.get("stato_tiktok", "")).strip().lower()
-                             tipo_sped = str(info_tt.get("tipo_spedizione", "")).strip().upper()
-                             if stato_tt == "in attesa di spedizione" and (forza_tt_api or (paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM"):
-                                 print(f"[TIKTOK API] Elaborazione automatica ordine {info_tt['id']} ({paese_tt}) via API TikTok.")
-                                 esito_est = evadi_tiktok_estero_api(
-                                     info_tt["id"],
-                                     shop_cipher_ordine=info_tt.get("shop_cipher", ""),
-                                     is_ristampa=False,
-                                     tipo_stampa=tipo_stampa,
-                                 )
-                                 tiktok_elaborati.append(esito_est)
-                            target_singolo = "__GIA_ELABORATO__"
-
-                    elif target_singolo is None and not is_ristampa:
-                        for info_tt in ordini_tt_api:
-                            paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
-                            stato_tt = str(info_tt.get("stato_tiktok", "")).strip().lower()
-                            if stato_tt == "in attesa di spedizione" and ((paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM"):
-                                print(f"[TIKTOK ESTERO] Elaborazione automatica ordine estero {info_tt['id']} ({paese_tt}) via API TikTok.")
-                                esito_est = evadi_tiktok_estero_api(
-                                    info_tt["id"],
-                                    shop_cipher_ordine=info_tt.get("shop_cipher", ""),
-                                    is_ristampa=False,
-                                    tipo_stampa=tipo_stampa,
-                                )
-                                tiktok_elaborati.append(esito_est)
                 # --- 2B. LATO TIKTOK ITALIA: prima Angel, poi LDV, infine bolla Seller ---
                 if (not target_singolo or isinstance(target_singolo, str)) and target_singolo != "__GIA_ELABORATO__":
                     if tipo_stampa == "bolla" and isinstance(target_singolo, str):
