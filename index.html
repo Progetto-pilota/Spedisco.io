@@ -312,4 +312,31 @@ caricaElenco();
 setInterval(caricaElenco, 30000);
 </script>
 </body>
+ <script>
+  // Sostituisci con l'hash SHA-256 del tuo PIN (esempio sotto = "123456")
+  const HASH_CORRETTO = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
+
+  if (sessionStorage.getItem("pannello_sbloccato") === "ok") {
+    document.getElementById("lock-screen").style.display = "none";
+  }
+
+  async function verificaPin() {
+    const inserito = document.getElementById("pin-input").value;
+    const msgBuffer = new TextEncoder().encode(inserito);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+    const hashHex = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    if (hashHex === HASH_CORRETTO) {
+      sessionStorage.setItem("pannello_sbloccato", "ok");
+      document.getElementById("lock-screen").style.display = "none";
+    } else {
+      document.getElementById("pin-error").style.display = "block";
+      document.getElementById("pin-input").value = "";
+      document.getElementById("pin-input").focus();
+    }
+  }
+</script>
+
 </html>
