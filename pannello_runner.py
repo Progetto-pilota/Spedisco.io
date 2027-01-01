@@ -1670,6 +1670,157 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             evadi_ordine_shopify(o["id"], trk, corr)
 
     return tiktok_elaborati
+
+def sincronizza_dashboard_web(orders_shopify):
+    if not GITHUB_TOKEN:
+        return
+
+    lista_tt = []
+    visti_tt = set()
+    lettura_seller_ok = False
+
+    # Aggiorna lista è una sincronizzazione di sola lettura via API (senza browser).
+    try:
+        ord_seller_list, lettura_seller_ok = leggi_ordini_tiktok_seller(None, con_esito=True)
+        for ord_seller in ord_seller_list:
+            if ord_seller["id"] not in visti_tt:
+                visti_tt.add(ord_seller["id"])
+                lista_tt.append(ord_seller)
+    except Exception as e:
+        print(f"[SYNC] Errore lettura TikTok API: {e}")
+
+    lista_shop = []
+    for o in orders_shopify:
+        if o.get("cancelled_at"):
+            continue
+        cid = o.get("name", "").replace("#", "").strip()
+        c = o.get("shipping_address") or o.get("billing_address") or {}
+        nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente Shopify"
+        trk, corr = leggi_tracking_locale(cid)
+        if not trk and o.get("fulfillments"):
+            f0 = o["fulfillments"][-1]
+            trk = f0.get("tracking_number") or ""
+            corr = f0.get("tracking_company") or corr
+        ldv_ok = os.path.exists(os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf"))
+        da_spedire_shop = o.get("fulfillment_status") != "fulfilled" and not ldv_ok and not bool(trk)
+        evaso_shop = not da_spedire_shop and (o.get("fulfillment_status") == "fulfilled" or ldv_ok or bool(trk))
+        lista_shop.append({
+            "id": cid,
+            "canale": "Shopify",
+            "cliente": nome,
+            "data": (o.get("created_at") or "")[:10],
+            "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
+            "ldv_creata": evaso_shop,
+            "evaso": evaso_shop,
+            "rimborsato": o.get("financial_status") == "refunded",
+            "stato_pagamento": o.get("financial_status") or "",
+            "tracking": trk,
+            "corriere": corr,
+        })
+
+    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+    g = requests.get(GITHUB_API_URL, headers=headers, timeout=15)
+    g.raise_for_status()
+    dati_precedenti = g.json()
+    sha = dati_precedenti.get("sha")
+    ordini_precedenti = []
+    try:
+        contenuto_precedente = base64.b64decode(dati_precedenti.get("content", "")).decode("utf-8-sig").strip()
+        dati_json_precedenti = json.loads(contenuto_precedente) if contenuto_precedente else {"orders": []}
+        if not isinstance(dati_json_precedenti, dict):
+            raise ValueError("Il JSON precedente non contiene un oggetto")
+        ordini_precedenti = dati_json_precedenti.get("orders", [])
+        if not isinstance(ordini_precedenti, list):
+            raise ValueError("Il campo 'orders' del JSON precedente non è una lista")
+    except Exception as e:
+        print(f"[SYNC] Impossibile leggere l'elenco precedente: {e}")
+
+    def record_tiktok_minimo(o):
+        return {
+            "id": str(o.get("id", "")),
+            "data": str(o.get("data", "")),
+            "cliente": str(o.get("cliente", "")),
+            "articoli": str(o.get("articoli", "")),
+            "stato_tiktok": str(o.get("stato_tiktok", "")),
+            "paese_destinazione": str(o.get("paese_destinazione", "")),
+            "shop_cipher": str(o.get("shop_cipher", "")),
+            "tracking": str(o.get("tracking", "") or "").strip(),
+            "corriere": str(o.get("corriere", "") or "").strip(),
+        }
+
+    if lettura_seller_ok:
+        lista_tt_completa = [record_tiktok_minimo(o) for o in lista_tt]
+    else:
+        precedenti_tt = [o for o in ordini_precedenti if str(o.get("id", "")).startswith("57")]
+        lista_tt_completa = [record_tiktok_minimo(o) for o in precedenti_tt]
+
+    print(f"[SYNC TIKTOK] Acquisiti={len(lista_tt)}; salvati={len(lista_tt_completa)}; lettura_ok={lettura_seller_ok}")
+
+    def chiave_data_ordine(ordine):
+        valore = str(ordine.get("data") or "")
+        for formato in ("%Y-%m-%d", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
+            try:
+                candidato = valore[:16] if formato == "%d/%m/%Y %H:%M" else valore[:10]
+                return datetime.strptime(candidato, formato)
+            except ValueError:
+                continue
+        return datetime.min
+
+    def is_da_evadere(ordine):
+        if ordine.get("canale") == "Shopify":
+            if ordine.get("rimborsato"):
+                return False
+            return not bool(ordine.get("evaso"))
+        stato = str(ordine.get("stato_tiktok") or "").strip().lower()
+        return stato in ("in attesa di spedizione", "in sospeso", "non pagato")
+
+    da_evadere_tt = [o for o in lista_tt_completa if is_da_evadere(o)]
+    gia_evasi_tt = [o for o in lista_tt_completa if not is_da_evadere(o)]
+
+    lista_shop.sort(key=chiave_data_ordine, reverse=True)
+    da_evadere_shop = [o for o in lista_shop if is_da_evadere(o)]
+    gia_evasi_shop = [o for o in lista_shop if not is_da_evadere(o)]
+
+    tutti_ordini = da_evadere_tt + da_evadere_shop + gia_evasi_tt + gia_evasi_shop
+
+    content_b64 = base64.b64encode(
+        json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
+    ).decode()
+    payload = {
+        "message": "Aggiornamento elenco ordini Shopify + TikTok",
+        "content": content_b64,
+        "sha": sha,
+    }
+    salva = requests.put(GITHUB_API_URL, headers=headers, json=payload, timeout=15)
+    salva.raise_for_status()
+    print(f"Elenco Shopify + TikTok aggiornato ({len(lista_tt)} letti ora, {len(lista_tt_completa)} TikTok totali, {len(lista_shop)} Shopify).")
+
+
+def tiktok_ordine_annullato_in_dashboard(order_id):
+    """Restituisce True solo se l'ultimo stato salvato dell'ordine è Annullato."""
+    try:
+        headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+        risposta = requests.get(GITHUB_API_URL, headers=headers, timeout=15)
+        risposta.raise_for_status()
+        dati = risposta.json()
+        contenuto = base64.b64decode(dati.get("content", "")).decode("utf-8")
+        ordini = json.loads(contenuto).get("orders", [])
+        ordine = next((o for o in ordini if str(o.get("id", "")) == str(order_id)
+                       and str(o.get("id", "")).startswith("57")), None)
+        return bool(ordine and str(ordine.get("stato_tiktok", "")).strip().lower() == "annullato")
+    except Exception as e:
+        print(f"[TIKTOK] Impossibile verificare lo stato annullato per {order_id}: {e}")
+        return False
+
+
+
+
+
+
+
+
+
+
 if __name__ == "__main__":
     arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
     forza_tiktok_api = "|tt_api" in arg_raw.lower()
