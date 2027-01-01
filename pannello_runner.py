@@ -1524,7 +1524,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                 
 
                     
-                             target_singolo = "__GIA_ELABORATO__"
+                             
     
                      elif target_singolo is None and not is_ristampa:
                          for info_tt in ordini_tt_api:
