@@ -23,6 +23,19 @@
       "corriere": ""
     },
     {
+      "id": "1045",
+      "canale": "Shopify",
+      "cliente": "Chiara Ribechini",
+      "data": "2027-01-01",
+      "totale": "14.50 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "577023235247152075",
       "data": "01/01/2027 00:38",
       "cliente": "C***rina B***rdi",
@@ -1033,19 +1046,6 @@
       "shop_cipher": "GCP_BeOwWQAAAAC8n5gl63BmLusbSkaR7Iu6",
       "tracking": "089284045956962",
       "corriere": "BRT Bartolini"
-    },
-    {
-      "id": "1045",
-      "canale": "Shopify",
-      "cliente": "Chiara Ribechini",
-      "data": "2027-01-01",
-      "totale": "14.50 EUR",
-      "ldv_creata": false,
-      "evaso": false,
-      "rimborsato": false,
-      "stato_pagamento": "paid",
-      "tracking": "",
-      "corriere": ""
     },
     {
       "id": "1044",
