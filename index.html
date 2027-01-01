@@ -224,12 +224,34 @@ function renderizzaTabella(ordini) {
       : `onclick="avvia('${cmdArg}')"`;
 
     const dataOrdine = o.data || o.data_ordine || o.created_at || o.create_time || o.date || "Data N/D";
-      html += `<tr>
-      <td><b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#475569; font-size:12px;">📅 ${dataOrdine}</span></td>
+
+    const mappaBandiere = {
+      italia: "it", italy: "it", it: "it",
+      francia: "fr", france: "fr", fr: "fr",
+      spagna: "es", spain: "es", "españa": "es", es: "es",
+      germania: "de", germany: "de", deutschland: "de", de: "de",
+      austria: "at", at: "at",
+      belgio: "be", belgium: "be", be: "be",
+      "paesi bassi": "nl", netherlands: "nl", nl: "nl",
+      portogallo: "pt", portugal: "pt", pt: "pt",
+      polonia: "pl", poland: "pl", pl: "pl",
+      irlanda: "ie", ireland: "ie", ie: "ie",
+      grecia: "gr", greece: "gr", gr: "gr",
+      romania: "ro", ro: "ro",
+      svizzera: "ch", switzerland: "ch", ch: "ch",
+      "regno unito": "gb", "united kingdom": "gb", gb: "gb", uk: "gb"
+    };
+    const rawPaese = String(o.codice_paese || o.paese_destinazione || "it").trim().toLowerCase();
+    const isoBandiera = mappaBandiere[rawPaese] || (rawPaese.length === 2 ? rawPaese : "it");
+    const imgBandiera = `<img src="https://flagcdn.com{isoBandiera}.png" alt="${isoBandiera.toUpperCase()}" title="${o.paese_destinazione || 'Italia'}" style="width:18px; height:13px; vertical-align:middle; margin-right:5px; border-radius:2px; box-shadow:0 0 1px #888;">`;
+
+    html += `<tr>
+      <td>${imgBandiera}<b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#475569; font-size:12px;">📅 ${dataOrdine}</span></td>
       <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:12px;">${isTikTok ? (o.articoli || "") : (o.totale || "")}</span></td>
       <td>${badge}</td>
       <td><button class="btn-row" ${btnAttr}>${btnLabel}</button></td>
     </tr>`;
+   
   }
   html += "</table>";
   box.innerHTML = html;
