@@ -98,6 +98,8 @@ document.getElementById("repo").value = localStorage.getItem("gh_repo") || "Prog
 document.getElementById("token").value = localStorage.getItem("gh_token") || "";
 if (!localStorage.getItem("gh_token")) {
   document.getElementById("cfgBox").open = true;
+  document.getElementById("modoTikTok").value = localStorage.getItem("modo_tiktok") || "tiktok_api";
+
 }
 
 function salvaCfg() {
@@ -255,6 +257,10 @@ async function avvia(comando) {
   if (!token) {
     document.getElementById("cfgBox").open = true;
     return mostra("Inserisci prima il GitHub Token qui sotto.", "err");
+  }
+  const modoTt = document.getElementById("modoTikTok")?.value || "tiktok_api";
+  if (modoTt === "tiktok_api" && comando !== "aggiorna" && comando !== "distinta") {
+    comando = `${comando}|tt_api`;
   }
 
   if (comando === "nuovi" && ordiniCache.length > 0) {
