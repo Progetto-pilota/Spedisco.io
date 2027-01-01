@@ -86,6 +86,22 @@
       <input type="password" id="token" placeholder="GitHub Token (ghp_...)">
       <button style="background:#333; padding:12px; font-size:15px;" onclick="salvaCfg()">Salva Impostazioni</button>
     </details>
+
+     <div style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
+    <div style="font-weight:700; font-size:14px; color:#1e293b; margin-bottom:8px;">
+      🔍 Ricerca Pacco & Tracking
+    </div>
+    <input type="text" id="inputCercaTracking"
+           placeholder="Inserisci tracking o #ordine..."
+           onkeyup="if(event.key==='Enter') cercaPaccoTracking()"
+           style="width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; margin-bottom:8px;">
+    <button type="button" onclick="cercaPaccoTracking()"
+            style="width:100%; padding:9px; background:#0f172a; color:#fff; border:none; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer;">
+      🔎 Cerca Stato Spedizione
+    </button>
+    <div id="risultatoTrackingBox" style="margin-top:10px; font-size:12.5px; color:#334155;"></div>
+  </div>
+
   </div>
 </div>
 <body>
@@ -244,7 +260,7 @@ function renderizzaTabella(ordini) {
     const rawPaese = String(o.codice_paese || o.paese_destinazione || "it").trim().toLowerCase();
     const isoBandiera = mappaBandiere[rawPaese] || (rawPaese.length === 2 ? rawPaese : "it");
     const imgBandiera = `<img src="https://flagcdn.com{isoBandiera}.png" alt="${isoBandiera.toUpperCase()}" title="${o.paese_destinazione || 'Italia'}" style="width:18px; height:13px; vertical-align:middle; margin-right:5px; border-radius:2px; box-shadow:0 0 1px #888;">`;
-
+    
     html += `<tr>
       <td>${imgBandiera}<b style="font-size:14px;">#${o.id}</b> ${srcBadge}<br><span style="color:#475569; font-size:12px;">📅 ${dataOrdine}</span></td>
       <td><b>${o.cliente || "-"}</b><br><span style="color:#555; font-size:12px;">${isTikTok ? (o.articoli || "") : (o.totale || "")}</span></td>
@@ -385,6 +401,63 @@ async function avvia(comando) {
 caricaElenco();
 // Aggiornamento silenzioso automatico ogni 30 secondi anche senza premere nulla
 setInterval(caricaElenco, 30000);
+function cercaPaccoTracking() {
+  const input = document.getElementById("inputCercaTracking");
+  const box = document.getElementById("risultatoTrackingBox");
+  const query = (input.value || "").trim();
+
+  if (!query) {
+    box.innerHTML = `<div style="padding:8px; background:#fef2f2; color:#991b1b; border-radius:6px;">Inserisci un codice tracking o un numero ordine.</div>`;
+    return;
+  }
+
+  const qLow = query.toLowerCase().replace(/^#/, "");
+  const trovato = (ordiniCache || []).find(o =>
+    String(o.tracking || "").toLowerCase().includes(qLow) ||
+    String(o.id || "").toLowerCase().includes(qLow) ||
+    String(o.cliente || "").toLowerCase().includes(qLow)
+  );
+
+  const trk = (trovato && trovato.tracking) ? String(trovato.tracking).trim() : query;
+  const corr = (trovato && trovato.corriere) ? String(trovato.corriere) : "";
+  const trkEnc = encodeURIComponent(trk);
+
+  let infoInterna = "";
+  if (trovato) {
+    const stato = trovato.stato_tiktok || (trovato.evaso ? "Spedizione creata / In transito" : "Da elaborare");
+    infoInterna = `
+      <div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:8px;">
+        <div style="font-weight:700; color:#0f172a; margin-bottom:4px;">📦 Ordine #${trovato.id}</div>
+        <div><b>Cliente:</b> ${trovato.cliente || "-"}</div>
+        <div><b>Corriere:</b> ${corr || "N/D"}</div>
+        <div><b>Tracking:</b> <span style="font-family:monospace;">${trk}</span></div>
+        <div style="margin-top:4px; padding:4px 6px; background:#dcfce7; color:#166534; border-radius:4px; font-weight:600;">
+          Stato: ${stato}
+        </div>
+      </div>`;
+  } else {
+    infoInterna = `
+      <div style="padding:8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:6px; margin-bottom:8px;">
+        Nessun ordine abbinato in elenco per <b>${trk}</b>. Usa i motori esterni qui sotto:
+      </div>`;
+  }
+
+  const btnStyle = "display:inline-block; padding:5px 8px; margin:2px 2px 0 0; background:#e2e8f0; color:#1e293b; text-decoration:none; border-radius:4px; font-weight:600; font-size:11.5px;";
+
+  box.innerHTML = `
+    ${infoInterna}
+    <div style="font-weight:600; color:#475569; margin-bottom:4px;">Verifica sui motori di tracking:</div>
+    <div>
+      <a href="https://17track.net{trkEnc}" target="_blank" style="${btnStyle} background:#2563eb; color:#fff;">🌐 17TRACK</a>
+      <a href="https://parcelsapp.com{trkEnc}" target="_blank" style="${btnStyle}">📦 ParcelsApp</a>
+      <a href="https://gls-group.com{trkEnc}" target="_blank" style="${btnStyle}">🟡 GLS</a>
+      <a href="https://brt.it{trkEnc}" target="_blank" style="${btnStyle}">🔴 BRT</a>
+      <a href="https://poste.it{trkEnc}" target="_blank" style="${btnStyle}">🔵 Poste/SDA</a>
+      <a href="https://inpost.it{trkEnc}" target="_blank" style="${btnStyle}">🟠 InPost</a>
+    </div>
+  `;
+}
+ 
 </script>
 </body>
 
