@@ -1508,7 +1508,7 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                         tiktok_elaborati.append(esito_est)
                         target_singolo = "__GIA_ELABORATO__"
 
-                 elif target_singolo is None and not is_ristampa:
+                     elif target_singolo is None and not is_ristampa:
                      for info_tt in ordini_tt_api:
                          paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
                          stato_tt = str(info_tt.get("stato_tiktok", "")).strip().lower()
