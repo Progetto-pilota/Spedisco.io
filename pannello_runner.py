@@ -1785,14 +1785,16 @@ if __name__ == "__main__":
             time.sleep(5)
 
     arg_raw = sys.argv[1].strip() if len(sys.argv) > 1 else ""
-    comando = arg_raw if arg_raw else "nuovi"
-    print(f"[AVVIO] Comando ricevuto: '{comando}'")
+    forza_tiktok_api = "|tt_api" in arg_raw.lower()
+    comando = arg_raw.replace("|tt_api", "").replace("|TT_API", "").strip()
+    comando = comando if comando else "nuovi"
+    print(f"[AVVIO] Comando ricevuto: '{comando}' | TikTok API forzata: {forza_tiktok_api}")
     ordini_attuali = get_shopify_orders()
 
     if comando == "aggiorna":
         sincronizza_dashboard_web(ordini_attuali)
     elif comando == "nuovi":
-        elabora_spedizioni(ordini_attuali, None, is_ristampa=False, tipo_stampa="tutto")
+        elabora_spedizioni(ordini_attuali, None, is_ristampa=False, tipo_stampa="tutto", forza_tt_api=forza_tiktok_api)
         time.sleep(4)
         sincronizza_dashboard_web(get_shopify_orders())
     elif comando == "distinta":
@@ -1822,7 +1824,7 @@ if __name__ == "__main__":
             if is_ristampa and tiktok_ordine_annullato_in_dashboard(cid_cercato):
                 print(f"[TIKTOK] RISTAMPA BLOCCATA: l'ordine {cid_cercato} risulta Annullato. L'ordine resta visibile nello storico, ma non è consentita alcuna ristampa.")
             else:
-                elabora_spedizioni(ordini_attuali, cid_cercato, is_ristampa=is_ristampa, tipo_stampa=tipo_stampa)
+                elabora_spedizioni(ordini_attuali, cid_cercato, is_ristampa=is_ristampa, tipo_stampa=tipo_stampa, forza_tt_api=forza_tiktok_api)
         else:
             target_shop = next(
                 (o for o in ordini_attuali if o.get("name", "").replace("#", "").strip() == cid_cercato),
@@ -1841,4 +1843,3 @@ if __name__ == "__main__":
         if not is_ristampa:
             time.sleep(4)
             sincronizza_dashboard_web(get_shopify_orders())
-
