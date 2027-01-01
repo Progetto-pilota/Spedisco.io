@@ -1011,12 +1011,12 @@ def crea_spedizione_spedisci_api(order):
     )
     importo_cod = float(order.get("total_price") or 0) if is_contrassegno else 0.0
 
-    corriere_default = os.environ.get("SPEDISCI_CARRIER", "GLS").strip()
-    contratto_default = os.environ.get("SPEDISCI_CONTRACT", "").strip()
 
-    payload = {
+    corriere_default = os.environ.get("SPEDISCI_CARRIER", "gls").strip().lower()
+    contratto_default = os.environ.get("SPEDISCI_CONTRACT", "GLS 5000 BA PLAT").strip()
+
+    base_shipment = {
         "reference": str(cid),
-        "carrier": corriere_default,
         "recipient": {
             "name": nome,
             "phone": telefono,
@@ -1046,10 +1046,37 @@ def crea_spedizione_spedisci_api(order):
         "notes": f"Ordine Shopify #{cid}",
     }
 
-    if contratto_default:
-        payload["contract"] = contratto_default
     if importo_cod > 0:
-        payload["cashOnDelivery"] = importo_cod
+        base_shipment["cashOnDelivery"] = importo_cod
+
+    # 1. Chiedi all'API le tariffe/contratti validi per questa spedizione (/quotes)
+    carrier_scelto = corriere_default
+    contract_scelto = contratto_default
+    try:
+        r_quote = requests.post(
+            f"{base_api}/quotes",
+            headers=headers,
+            json=base_shipment,
+            timeout=20,
+        )
+        print(f"[SPEDISCI API] Quotes HTTP {r_quote.status_code}: {r_quote.text[:400]}")
+        if r_quote.status_code in (200, 201):
+            quotes_data = r_quote.json().get("data") or r_quote.json()
+            if isinstance(quotes_data, list) and quotes_data:
+                # Cerca prima GLS 5000 BA PLAT, altrimenti prende il primo contratto GLS disponibile
+                scelta = next(
+                    (q for q in quotes_data if "5000" in str(q) or "gls" in str(q).lower()),
+                    quotes_data[0],
+                )
+                carrier_scelto = scelta.get("carrier") or carrier_scelto
+                contract_scelto = scelta.get("contract") or scelta.get("contractCode") or contract_scelto
+    except Exception as e_q:
+        print(f"[SPEDISCI API] Avviso quotes: {e_q}")
+
+    payload = dict(base_shipment)
+    payload["carrier"] = carrier_scelto
+    if contract_scelto:
+        payload["contract"] = contract_scelto
 
     r_create = requests.post(
         f"{base_api}/shipments",
@@ -1057,6 +1084,10 @@ def crea_spedizione_spedisci_api(order):
         json=payload,
         timeout=30,
     )
+
+
+
+    
     if r_create.status_code not in (200, 201):
         raise RuntimeError(f"Errore creazione spedizione API per #{cid} (HTTP {r_create.status_code}): {r_create.text}")
 
