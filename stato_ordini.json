@@ -18,13 +18,13 @@
       "cliente": "Chiara Ribechini",
       "data": "2027-01-01",
       "totale": "14.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": false,
       "evaso": false,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "",
       "corriere": "",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1149,13 +1149,13 @@
       "cliente": "Ivana Avanzo",
       "data": "2026-12-28",
       "totale": "40.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664481223",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1164,13 +1164,13 @@
       "cliente": "Alessia Castellana",
       "data": "2026-12-27",
       "totale": "34.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664472241",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1179,13 +1179,13 @@
       "cliente": "Giada Felline",
       "data": "2026-12-20",
       "totale": "50.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664445175",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1194,13 +1194,13 @@
       "cliente": "Barbara Ferrito",
       "data": "2026-12-20",
       "totale": "53.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664438615",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1209,13 +1209,13 @@
       "cliente": "Loredana Rallo",
       "data": "2026-12-18",
       "totale": "68.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664438613",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1224,13 +1224,13 @@
       "cliente": "Valerio Mestici",
       "data": "2026-12-17",
       "totale": "19.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664413159",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1239,13 +1239,13 @@
       "cliente": "simona bambina",
       "data": "2026-12-16",
       "totale": "44.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "",
       "corriere": "",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1254,13 +1254,13 @@
       "cliente": "Silvia Sciurba",
       "data": "2026-12-10",
       "totale": "12.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664339558",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1269,13 +1269,13 @@
       "cliente": "Alessandra Spagnolo",
       "data": "2026-12-09",
       "totale": "67.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664331156",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1284,13 +1284,13 @@
       "cliente": "Daniela Cugurra",
       "data": "2026-12-09",
       "totale": "28.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "1UW0S0W287222",
       "corriere": "Poste Italiane",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1299,13 +1299,13 @@
       "cliente": "Chiara Ribechini",
       "data": "2026-12-09",
       "totale": "56.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664331032",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1314,13 +1314,13 @@
       "cliente": "michela ricciarelli",
       "data": "2026-12-07",
       "totale": "19.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664317620",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1329,13 +1329,13 @@
       "cliente": "Nicole Marini",
       "data": "2026-12-07",
       "totale": "19.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664317619",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1344,13 +1344,13 @@
       "cliente": "None Punto Poste TABACCHERIA N. 1",
       "data": "2026-12-06",
       "totale": "26.90 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664308974",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1359,13 +1359,13 @@
       "cliente": "Silvia Bassi",
       "data": "2026-12-05",
       "totale": "40.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664308968",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1374,13 +1374,13 @@
       "cliente": "Michela Mancin",
       "data": "2026-12-04",
       "totale": "115.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664292823",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1389,13 +1389,13 @@
       "cliente": "ilaria martinelli",
       "data": "2026-12-03",
       "totale": "50.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664282340",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1404,13 +1404,13 @@
       "cliente": "Elisabetta Canu",
       "data": "2026-11-27",
       "totale": "89.25 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664216729",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1419,13 +1419,13 @@
       "cliente": "Mariana Dicusari",
       "data": "2026-11-27",
       "totale": "32.65 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664207935",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1434,13 +1434,13 @@
       "cliente": "Lucia Della Posta",
       "data": "2026-11-26",
       "totale": "50.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664206308",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1449,13 +1449,13 @@
       "cliente": "Valentina Vecchio",
       "data": "2026-11-25",
       "totale": "79.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664192898",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1464,13 +1464,13 @@
       "cliente": "ANNA MAGGIACOMO",
       "data": "2026-11-24",
       "totale": "52.95 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664192896",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1479,13 +1479,13 @@
       "cliente": "None SAN GILLIO TORINESE",
       "data": "2026-11-24",
       "totale": "54.90 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664192895",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1494,13 +1494,13 @@
       "cliente": "Kekka Ronca",
       "data": "2026-11-21",
       "totale": "27.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "GNEL01549147",
       "corriere": "INTERNO",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1509,13 +1509,13 @@
       "cliente": "rossana valcelli",
       "data": "2026-11-11",
       "totale": "93.50 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664041344",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1524,13 +1524,13 @@
       "cliente": "Spazio Sky ROMBONI",
       "data": "2026-11-09",
       "totale": "57.62 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664007342",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1539,13 +1539,13 @@
       "cliente": "Angelica Milingi",
       "data": "2026-11-09",
       "totale": "91.80 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK664007337",
       "corriere": "GLS",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     },
     {
@@ -1554,13 +1554,13 @@
       "cliente": "CHIARA CIAVARELLA",
       "data": "2026-11-06",
       "totale": "34.00 EUR",
+      "paese_destinazione": "IT",
       "ldv_creata": true,
       "evaso": true,
       "rimborsato": false,
       "stato_pagamento": "paid",
       "tracking": "CK663987087",
       "corriere": "GLS Italy",
-      "paese_destinazione": "IT",
       "bandiera": "🇮🇹"
     }
   ]
