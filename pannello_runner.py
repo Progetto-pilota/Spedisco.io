@@ -1493,20 +1493,20 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                     mappa_tt_api = {str(x["id"]): x for x in ordini_tt_api}
 
 
-                 if isinstance(target_singolo, str):
-                     info_tt = mappa_tt_api.get(str(target_singolo), {})
-                     paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
-                     tipo_sped = str(info_tt.get("tipo_spedizione", "")).strip().upper()
-                     if forza_tt_api or (paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM":
-                         print(f"[TIKTOK API] Ordine {target_singolo} ({paese_tt}): evasione diretta via API TikTok.")
-                         esito_est = evadi_tiktok_estero_api(
-                             target_singolo,
-                             shop_cipher_ordine=info_tt.get("shop_cipher", ""),
-                             is_ristampa=is_ristampa,
-                             tipo_stampa=tipo_stampa,
-                         )
-                         tiktok_elaborati.append(esito_est)
-                         target_singolo = "__GIA_ELABORATO__"
+                if isinstance(target_singolo, str):
+                    info_tt = mappa_tt_api.get(str(target_singolo), {})
+                    paese_tt = str(info_tt.get("paese_destinazione", "")).strip().lower()
+                    tipo_sped = str(info_tt.get("tipo_spedizione", "")).strip().upper()
+                    if forza_tt_api or (paese_tt and paese_tt not in ("italia", "italy", "non verificato")) or tipo_sped == "PLATFORM":
+                        print(f"[TIKTOK API] Ordine {target_singolo} ({paese_tt}): evasione diretta via API TikTok.")
+                        esito_est = evadi_tiktok_estero_api(
+                            target_singolo,
+                            shop_cipher_ordine=info_tt.get("shop_cipher", ""),
+                            is_ristampa=is_ristampa,
+                            tipo_stampa=tipo_stampa,
+                        )
+                        tiktok_elaborati.append(esito_est)
+                        target_singolo = "__GIA_ELABORATO__"
 
                  elif target_singolo is None and not is_ristampa:
                      for info_tt in ordini_tt_api:
