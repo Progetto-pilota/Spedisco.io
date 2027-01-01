@@ -1065,6 +1065,9 @@ def crea_spedizione_spedisci_api(order):
             "amount": importo_cod,
             "method": "CONT",
         }
+    print(f"[DEBUG #1045] Dest: {citta} ({provincia}) {cap} {nazione} | Peso: {peso_kg}kg | COD: {importo_cod}")
+    r_rates = requests.post(f"{base_api}/rates", headers=headers, json=payload, timeout=20)
+    print(f"[DEBUG RATES] HTTP {r_rates.status_code}: {r_rates.text[:800]}")
 
     r_create = requests.post(
         f"{base_api}/shipments",
