@@ -2024,6 +2024,8 @@ def sincronizza_dashboard_web(orders_shopify):
             "shop_cipher": str(o.get("shop_cipher", "")),
             "tracking": str(o.get("tracking", "") or "").strip(),
             "corriere": str(o.get("corriere", "") or "").strip(),
+            "bandiera": bandiera_nazione(o.get("paese_destinazione", "")),
+
         }
 
     if lettura_seller_ok:
