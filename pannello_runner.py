@@ -974,6 +974,13 @@ def crea_spedizione_spedisci_api(order):
         "Accept": "application/json",
         "Content-Type": "application/json",
     }
+    # Diagnostica rapida su spedizioni esistenti e contratti
+    r_esistenti = requests.get(f"{base_api}/shipments", headers=headers, timeout=20)
+    print(f"[DIAGNOSTICA SHIPMENTS] HTTP {r_esistenti.status_code}: {r_esistenti.text[:1500]}")
+    for ep in ("contracts", "carriers", "rates", "shipping-methods"):
+        r_ep = requests.get(f"{base_api}/{ep}", headers=headers, timeout=15)
+        if r_ep.status_code != 404:
+            print(f"[DIAGNOSTICA {ep.upper()}] HTTP {r_ep.status_code}: {r_ep.text[:800]}")
 
     # Controlla se la spedizione esiste già su Spedisci per evitare duplicati
     r_check = requests.get(
