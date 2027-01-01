@@ -1969,6 +1969,7 @@ def sincronizza_dashboard_web(orders_shopify):
             continue
         cid = o.get("name", "").replace("#", "").strip()
         c = o.get("shipping_address") or o.get("billing_address") or {}
+        cod_paese = str(c.get("country_code") or "IT").strip().upper()
         nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente Shopify"
         trk, corr = leggi_tracking_locale(cid)
         if not trk and o.get("fulfillments"):
@@ -1990,6 +1991,9 @@ def sincronizza_dashboard_web(orders_shopify):
             "stato_pagamento": o.get("financial_status") or "",
             "tracking": trk,
             "corriere": corr,
+            "paese_destinazione": cod_paese,
+            "bandiera": bandiera_nazione(cod_paese),
+
         })
 
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
