@@ -1035,6 +1035,19 @@
       "corriere": "BRT Bartolini"
     },
     {
+      "id": "1045",
+      "canale": "Shopify",
+      "cliente": "Chiara Ribechini",
+      "data": "2027-01-01",
+      "totale": "14.50 EUR",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "1044",
       "canale": "Shopify",
       "cliente": "Ivana Avanzo",
