@@ -1985,6 +1985,7 @@ def sincronizza_dashboard_web(orders_shopify):
             "cliente": nome,
             "data": (o.get("created_at") or "")[:10],
             "totale": f"{o.get('total_price', '')} {o.get('currency', 'EUR')}".strip(),
+            "paese_destinazione": str(c.get("country_code") or "IT").strip().upper(),
             "ldv_creata": evaso_shop,
             "evaso": evaso_shop,
             "rimborsato": o.get("financial_status") == "refunded",
