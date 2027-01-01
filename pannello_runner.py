@@ -1740,11 +1740,33 @@ def sincronizza_dashboard_web(orders_shopify):
                 continue
         return datetime.min
 
-    # TikTok viene mantenuto nell'ordine originale della prima pagina Seller Center.
-    # Shopify conserva il proprio ordinamento per data, senza leggere date TikTok.
-    lista_shop.sort(key=chiave_data_ordine, reverse=True)
-    tutti_ordini = lista_tt_completa + lista_shop
+        def is_da_evadere(ordine):
+        # 1. Ordini Shopify: controlla il flag booleano 'evaso' (e ignora i rimborsati)
+        if ordine.get("canale") == "Shopify":
+            if ordine.get("rimborsato"):
+                return False
+            return not bool(ordine.get("evaso"))
 
+        # 2. Ordini TikTok: verifica lo stato testuale
+        stato = str(ordine.get("stato_tiktok") or "").strip().lower()
+        return stato in ("in attesa di spedizione", "in sospeso", "non pagato")
+
+    # Separa gli ordini ancora da evadere (sia TikTok che Shopify) da quelli già evasi
+    da_evadere_tt = [o for o in lista_tt_completa if is_da_evadere(o)]
+    gia_evasi_tt = [o for o in lista_tt_completa if not is_da_evadere(o)]
+
+    lista_shop.sort(key=chiave_data_ordine, reverse=True)
+    da_evadere_shop = [o for o in lista_shop if is_da_evadere(o)]
+    gia_evasi_shop = [o for o in lista_shop if not is_da_evadere(o)]
+
+    # Mette IN CIMA tutti gli ordini da evadere (TikTok + Shopify) e sotto tutti gli altri
+    tutti_ordini = da_evadere_tt + da_evadere_shop + gia_evasi_tt + gia_evasi_shop
+
+
+
+
+
+    
     content_b64 = base64.b64encode(
         json.dumps({"orders": tutti_ordini}, ensure_ascii=False, indent=2).encode("utf-8")
     ).decode()
