@@ -86,6 +86,8 @@ def stampa_pdf(percorso_pdf, is_ldv=False):
         cmd = [SUMATRA_PATH, "-print-to", nome_reale]
         if is_ldv:
             cmd.extend(["-print-settings", "noscale,portrait"])
+        else:
+            cmd.extend(["-print-settings", "fit,paper=A4,portrait"])
         cmd.extend(["-silent", percorso_pdf])
         risultato = subprocess.run(cmd, check=False, timeout=60)
         if risultato.returncode != 0:
@@ -1251,7 +1253,7 @@ def evadi_tiktok_estero_api(cid, shop_cipher_ordine="", is_ristampa=False, tipo_
                 "timestamp": str(int(time.time())),
                 "shop_cipher": cipher_valido,
                 "document_type": doc_type,
-                "document_size": "A6" if doc_type == "SHIPPING_LABEL" else "A4",
+                "document_size": "A6",
 
             }
             p_doc["sign"] = firma_api(path_doc, p_doc)
