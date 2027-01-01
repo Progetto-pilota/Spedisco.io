@@ -1921,6 +1921,30 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
 
     return tiktok_elaborati
 
+def bandiera_nazione(codice_o_nome):
+    val = str(codice_o_nome or "").strip()
+    mappa_nomi = {
+        "italia": "IT", "italy": "IT",
+        "francia": "FR", "france": "FR",
+        "spagna": "ES", "spain": "ES", "españa": "ES",
+        "germania": "DE", "germany": "DE", "deutschland": "DE",
+        "austria": "AT", "belgio": "BE", "belgium": "BE",
+        "paesi bassi": "NL", "netherlands": "NL",
+        "portogallo": "PT", "portugal": "PT",
+        "polonia": "PL", "poland": "PL",
+        "irlanda": "IE", "ireland": "IE",
+        "grecia": "GR", "greece": "GR",
+        "romania": "RO", "svizzera": "CH", "switzerland": "CH",
+        "regno unito": "GB", "united kingdom": "GB",
+    }
+    iso = mappa_nomi.get(val.lower(), val.upper())
+    if len(iso) == 2 and iso.isalpha():
+        return "".join(chr(0x1F1E6 + ord(ch) - ord("A")) for ch in iso)
+    return "🌍"
+
+
+
+
 def sincronizza_dashboard_web(orders_shopify):
     if not GITHUB_TOKEN:
         return
