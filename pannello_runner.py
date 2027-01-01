@@ -963,7 +963,6 @@ def scarica_ldv_spedisci_api(cid, ldv_path, tracking_diretto=""):
 
     return pdf_file_valido(ldv_path)
 
-
 def crea_spedizione_spedisci_api(order):
     """Crea la spedizione su Spedisci.online via API partendo dall'ordine Shopify."""
     cid = order.get("name", "").replace("#", "").strip()
@@ -974,13 +973,6 @@ def crea_spedizione_spedisci_api(order):
         "Accept": "application/json",
         "Content-Type": "application/json",
     }
-    # Diagnostica rapida su spedizioni esistenti e contratti
-    r_esistenti = requests.get(f"{base_api}/shipments", headers=headers, timeout=20)
-    print(f"[DIAGNOSTICA SHIPMENTS] HTTP {r_esistenti.status_code}: {r_esistenti.text[:1500]}")
-    for ep in ("contracts", "carriers", "rates", "shipping-methods"):
-        r_ep = requests.get(f"{base_api}/{ep}", headers=headers, timeout=15)
-        if r_ep.status_code != 404:
-            print(f"[DIAGNOSTICA {ep.upper()}] HTTP {r_ep.status_code}: {r_ep.text[:800]}")
 
     # Controlla se la spedizione esiste già su Spedisci per evitare duplicati
     r_check = requests.get(
@@ -992,11 +984,110 @@ def crea_spedizione_spedisci_api(order):
     if r_check.status_code == 200 and r_check.json().get("data"):
         esistente = r_check.json()["data"][0]
         trk = esistente.get("trackingNumber", "")
-        corr = esistente.get("carrier", "") or esistente.get("courier", "")
+        corr_obj = esistente.get("carrier") or {}
+        corr = corr_obj.get("name", "") if isinstance(corr_obj, dict) else str(corr_obj)
         if trk:
             salva_tracking_locale(cid, trk, corr)
             print(f"[SPEDISCI API] Spedizione già esistente per #{cid} -> Tracking: {trk}")
             return trk, corr
+
+    c = order.get("shipping_address") or order.get("billing_address") or {}
+    nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente"
+    indirizzo = f"{c.get('address1', '')} {c.get('address2', '')}".strip()
+    cap = str(c.get("zip", "")).strip()
+    citta = str(c.get("city", "")).strip()
+    provincia = str(c.get("province_code", "")).strip()
+    nazione = str(c.get("country_code", "IT")).strip().upper()
+    telefono = str(c.get("phone") or order.get("phone") or "").strip()
+    email_dest = str(order.get("email") or "").strip()
+
+    peso_grammi = sum(float(i.get("grams") or 0) * int(i.get("quantity") or 1) for i in order.get("line_items", []))
+    peso_kg = round(max(peso_grammi / 1000.0, 1.0), 2)
+
+    is_contrassegno = (
+        str(order.get("financial_status", "")).lower() == "pending"
+        or "cod" in str(order.get("gateway", "")).lower()
+        or "contrassegno" in str(order.get("gateway", "")).lower()
+    )
+    importo_cod = float(order.get("total_price") or 0) if is_contrassegno else 0.0
+
+    carrier_code = os.environ.get("SPEDISCI_CARRIER", "gls").strip().lower()
+    contract_code = os.environ.get("SPEDISCI_CONTRACT", "gls-GLS-5000-BA-PLAT").strip()
+
+    payload = {
+        "reference": str(cid),
+        "carrierCode": carrier_code,
+        "contractCode": contract_code,
+        "shipper": {
+            "name": os.environ.get("SPEDISCI_SENDER_NAME", "Mcmiss081"),
+            "company": os.environ.get("SPEDISCI_SENDER_COMPANY", "Mcmiss081"),
+            "phone": os.environ.get("SPEDISCI_SENDER_PHONE", ""),
+            "email": os.environ.get("SPEDISCI_SENDER_EMAIL", ""),
+            "address": {
+                "street": os.environ.get("SPEDISCI_SENDER_STREET", "Via Napoli 1"),
+                "city": os.environ.get("SPEDISCI_SENDER_CITY", "NAPOLI"),
+                "province": os.environ.get("SPEDISCI_SENDER_PROVINCE", "NA"),
+                "postalCode": os.environ.get("SPEDISCI_SENDER_ZIP", "80141"),
+                "countryCode": "IT",
+            },
+        },
+        "recipient": {
+            "name": nome,
+            "phone": telefono,
+            "email": email_dest,
+            "address": {
+                "street": indirizzo,
+                "city": citta,
+                "postalCode": cap,
+                "province": provincia,
+                "countryCode": nazione,
+            },
+        },
+        "packages": [
+            {
+                "weight": {
+                    "value": peso_kg,
+                    "units": "KG",
+                },
+                "dimensions": {
+                    "length": int(os.environ.get("SPEDISCI_PKG_L", 25)),
+                    "width": int(os.environ.get("SPEDISCI_PKG_W", 20)),
+                    "height": int(os.environ.get("SPEDISCI_PKG_H", 15)),
+                    "units": "CM",
+                },
+            }
+        ],
+        "notes": f"Ordine Shopify #{cid}",
+    }
+
+    if importo_cod > 0:
+        payload["cashOnDelivery"] = {
+            "amount": importo_cod,
+            "method": "CONT",
+        }
+
+    r_create = requests.post(
+        f"{base_api}/shipments",
+        headers=headers,
+        json=payload,
+        timeout=30,
+    )
+    if r_create.status_code not in (200, 201):
+        raise RuntimeError(f"Errore creazione spedizione API per #{cid} (HTTP {r_create.status_code}): {r_create.text}")
+
+    dati_risposta = r_create.json().get("data") or r_create.json()
+    trk = dati_risposta.get("trackingNumber", "")
+    corr_obj = dati_risposta.get("carrier") or {}
+    corr = corr_obj.get("name", "") if isinstance(corr_obj, dict) else (str(corr_obj) or "GLS")
+    salva_tracking_locale(cid, trk, corr)
+    print(f"[SPEDISCI API] Spedizione creata per #{cid} -> Corriere: {corr} | Tracking: {trk}")
+    return trk, corr
+
+
+
+
+
+    
 
     c = order.get("shipping_address") or order.get("billing_address") or {}
     nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente"
