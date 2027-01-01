@@ -1390,7 +1390,11 @@ def assicura_chrome_debug():
     if porta_aperta():
         return
 
-    print("[AVVIO] Porta 9222 chiusa: avvio automatico di Google Chrome...")
+    
+    print("[AVVIO] Porta 9222 chiusa: chiudo eventuali istanze Chrome senza debug e riavvio...")
+    subprocess.run(["taskkill", "/F", "/IM", "chrome.exe"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+
     subprocess.Popen([
         EDGE_PATH,
         "--remote-debugging-port=9222",
