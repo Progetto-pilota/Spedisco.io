@@ -1011,7 +1011,6 @@ def crea_spedizione_spedisci_api(order):
     )
     importo_cod = float(order.get("total_price") or 0) if is_contrassegno else 0.0
 
-    # Parametri configurabili da variabili d'ambiente / Secrets (con default sicuri)
     corriere_default = os.environ.get("SPEDISCI_CARRIER", "GLS").strip()
     contratto_default = os.environ.get("SPEDISCI_CONTRACT", "").strip()
 
@@ -1020,20 +1019,28 @@ def crea_spedizione_spedisci_api(order):
         "carrier": corriere_default,
         "recipient": {
             "name": nome,
-            "address": indirizzo,
-            "zip": cap,
-            "city": citta,
-            "province": provincia,
-            "country": nazione,
             "phone": telefono,
             "email": email_dest,
+            "address": {
+                "street": indirizzo,
+                "city": citta,
+                "postalCode": cap,
+                "province": provincia,
+                "countryCode": nazione,
+            },
         },
         "packages": [
             {
-                "weight": peso_kg,
-                "length": int(os.environ.get("SPEDISCI_PKG_L", 25)),
-                "width": int(os.environ.get("SPEDISCI_PKG_W", 20)),
-                "height": int(os.environ.get("SPEDISCI_PKG_H", 15)),
+                "weight": {
+                    "value": peso_kg,
+                    "unit": "kg",
+                },
+                "dimensions": {
+                    "length": int(os.environ.get("SPEDISCI_PKG_L", 25)),
+                    "width": int(os.environ.get("SPEDISCI_PKG_W", 20)),
+                    "height": int(os.environ.get("SPEDISCI_PKG_H", 15)),
+                    "unit": "cm",
+                },
             }
         ],
         "notes": f"Ordine Shopify #{cid}",
