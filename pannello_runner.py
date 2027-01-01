@@ -898,25 +898,14 @@ def scarica_ldv_da_shippings(page, context, cid, cognome="", percorso_destinazio
         except Exception:
             pass
 
-
-
-   
-
-
-def scarica_ldv_spedisci_api(cid, ldv_path):
-    """Scarica la LDV in PDF direttamente dalle API ufficiali di Spedisci.online dato l'ID ordine (cid)."""
+def _get_spedisci_token():
     client_id = os.environ.get("SPEDISCI_CLIENT_ID", "").strip()
     client_secret = os.environ.get("SPEDISCI_CLIENT_SECRET", "").strip()
     if not (client_id and client_secret):
         raise RuntimeError("Credenziali SPEDISCI_CLIENT_ID / SPEDISCI_CLIENT_SECRET mancanti")
 
-    host_base = "https://angel.spedisci." + "online"
-    url_token = host_base + "/oauth/token"
-    base_api = host_base + "/api/2026-09"
-
-    # 1. Richiedi il token OAuth2
     r_tok = requests.post(
-        url_token,
+        f"{BASE_SPEDISCI}/oauth/token",
         data={
             "grant_type": "client_credentials",
             "client_id": client_id,
@@ -927,27 +916,37 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
         timeout=20,
     )
     r_tok.raise_for_status()
-    token = r_tok.json().get("access_token")
+    return r_tok.json()["access_token"]
 
+
+def scarica_ldv_spedisci_api(cid, ldv_path, tracking_diretto=""):
+    """Scarica la LDV in PDF direttamente dalle API ufficiali di Spedisci.online."""
+    token = _get_spedisci_token()
+    base_api = f"{BASE_SPEDISCI}/api/2026-09"
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
-    # 2. Cerca la spedizione tramite l'ID ordine (reference)
-    r_ship = requests.get(
-        f"{base_api}/shipments",
-        params={"reference": str(cid)},
-        headers=headers,
-        timeout=20,
-    )
-    r_ship.raise_for_status()
-    lista = r_ship.json().get("data", [])
-    if not lista:
-        raise RuntimeError(f"Nessuna spedizione trovata su Spedisci API per ordine {cid}")
+    tracking_ldv = tracking_diretto
+    corriere_ldv = ""
 
-    tracking_ldv = lista[0].get("trackingNumber")
+    if not tracking_ldv:
+        r_ship = requests.get(
+            f"{base_api}/shipments",
+            params={"reference": str(cid)},
+            headers=headers,
+            timeout=20,
+        )
+        r_ship.raise_for_status()
+        lista = r_ship.json().get("data", [])
+        if not lista:
+            raise RuntimeError(f"Nessuna spedizione trovata su Spedisci API per ordine {cid}")
+        tracking_ldv = lista[0].get("trackingNumber", "")
+        corriere_ldv = lista[0].get("carrier", "") or lista[0].get("courier", "")
+
     if not tracking_ldv:
         raise RuntimeError(f"TrackingNumber mancante per ordine {cid}")
 
-    # 3. Scarica il PDF della lettera di vettura in Base64
+    salva_tracking_locale(cid, tracking_ldv, corriere_ldv)
+
     r_lbl = requests.get(
         f"{base_api}/shipments/{tracking_ldv}/label",
         params={"format": "pdf"},
@@ -965,12 +964,104 @@ def scarica_ldv_spedisci_api(cid, ldv_path):
     return pdf_file_valido(ldv_path)
 
 
+def crea_spedizione_spedisci_api(order):
+    """Crea la spedizione su Spedisci.online via API partendo dall'ordine Shopify."""
+    cid = order.get("name", "").replace("#", "").strip()
+    token = _get_spedisci_token()
+    base_api = f"{BASE_SPEDISCI}/api/2026-09"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }
+
+    # Controlla se la spedizione esiste già su Spedisci per evitare duplicati
+    r_check = requests.get(
+        f"{base_api}/shipments",
+        params={"reference": str(cid)},
+        headers=headers,
+        timeout=20,
+    )
+    if r_check.status_code == 200 and r_check.json().get("data"):
+        esistente = r_check.json()["data"][0]
+        trk = esistente.get("trackingNumber", "")
+        corr = esistente.get("carrier", "") or esistente.get("courier", "")
+        if trk:
+            salva_tracking_locale(cid, trk, corr)
+            print(f"[SPEDISCI API] Spedizione già esistente per #{cid} -> Tracking: {trk}")
+            return trk, corr
+
+    c = order.get("shipping_address") or order.get("billing_address") or {}
+    nome = f"{c.get('first_name', '')} {c.get('last_name', '')}".strip() or "Cliente"
+    indirizzo = f"{c.get('address1', '')} {c.get('address2', '')}".strip()
+    cap = str(c.get("zip", "")).strip()
+    citta = str(c.get("city", "")).strip()
+    provincia = str(c.get("province_code", "")).strip()
+    nazione = str(c.get("country_code", "IT")).strip().upper()
+    telefono = str(c.get("phone") or order.get("phone") or "").strip()
+    email_dest = str(order.get("email") or "").strip()
+
+    peso_grammi = sum(float(i.get("grams") or 0) * int(i.get("quantity") or 1) for i in order.get("line_items", []))
+    peso_kg = round(max(peso_grammi / 1000.0, 1.0), 2)
+
+    is_contrassegno = (
+        str(order.get("financial_status", "")).lower() == "pending"
+        or "cod" in str(order.get("gateway", "")).lower()
+        or "contrassegno" in str(order.get("gateway", "")).lower()
+    )
+    importo_cod = float(order.get("total_price") or 0) if is_contrassegno else 0.0
+
+    # Parametri configurabili da variabili d'ambiente / Secrets (con default sicuri)
+    corriere_default = os.environ.get("SPEDISCI_CARRIER", "GLS").strip()
+    contratto_default = os.environ.get("SPEDISCI_CONTRACT", "").strip()
+
+    payload = {
+        "reference": str(cid),
+        "carrier": corriere_default,
+        "recipient": {
+            "name": nome,
+            "address": indirizzo,
+            "zip": cap,
+            "city": citta,
+            "province": provincia,
+            "country": nazione,
+            "phone": telefono,
+            "email": email_dest,
+        },
+        "packages": [
+            {
+                "weight": peso_kg,
+                "length": int(os.environ.get("SPEDISCI_PKG_L", 25)),
+                "width": int(os.environ.get("SPEDISCI_PKG_W", 20)),
+                "height": int(os.environ.get("SPEDISCI_PKG_H", 15)),
+            }
+        ],
+        "notes": f"Ordine Shopify #{cid}",
+    }
+
+    if contratto_default:
+        payload["contract"] = contratto_default
+    if importo_cod > 0:
+        payload["cashOnDelivery"] = importo_cod
+
+    r_create = requests.post(
+        f"{base_api}/shipments",
+        headers=headers,
+        json=payload,
+        timeout=30,
+    )
+    if r_create.status_code not in (200, 201):
+        raise RuntimeError(f"Errore creazione spedizione API per #{cid} (HTTP {r_create.status_code}): {r_create.text}")
+
+    dati_risposta = r_create.json().get("data") or r_create.json()
+    trk = dati_risposta.get("trackingNumber", "")
+    corr = dati_risposta.get("carrier") or corriere_default
+    salva_tracking_locale(cid, trk, corr)
+    print(f"[SPEDISCI API] Spedizione creata per #{cid} -> Corriere: {corr} | Tracking: {trk}")
+    return trk, corr
 
 
-
-
-
-
+   
 
 
 
@@ -1460,22 +1551,52 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
                     )
                     tiktok_elaborati.append(esito_est)
 
-    # --- 2. CONTROLLA SE SERVE DAVVERO APRIRE CHROME ---
-    if tipo_stampa == "bolla" and isinstance(target_singolo, dict):
-        shopify_elaborati.append(target_singolo)
-        serve_shopify_browser = False
-    else:
-        ci_sono_shopify_da_evadere = any(
-            o.get("fulfillment_status") != "fulfilled"
+    # --- 2. LATO SHOPIFY 100% API (ZERO CHROME) ---
+    ordini_shop_target = []
+    if isinstance(target_singolo, dict):
+        ordini_shop_target = [target_singolo]
+    elif target_singolo is None and not is_ristampa:
+        ordini_shop_target = [
+            o for o in orders_shopify
+            if o.get("fulfillment_status") != "fulfilled"
             and not o.get("cancelled_at")
             and o.get("financial_status") != "refunded"
-            for o in orders_shopify
-        )
-        serve_shopify_browser = isinstance(target_singolo, dict) or (target_singolo is None and not is_ristampa and ci_sono_shopify_da_evadere)
+        ]
 
-    serve_tiktok_browser = (target_singolo is None and not forza_tt_api) or (isinstance(target_singolo, str) and target_singolo != "__GIA_ELABORATO__")
+    for o in ordini_shop_target:
+        cid = o.get("name", "").replace("#", "").strip()
+        if not cid:
+            continue
+        try:
+            if tipo_stampa == "bolla":
+                o["_ldv_stampata"] = True
+                shopify_elaborati.append(o)
+                continue
 
-    if serve_shopify_browser or serve_tiktok_browser:
+            trk_creato = ""
+            if not is_ristampa:
+                trk_creato, _ = crea_spedizione_spedisci_api(o)
+
+            ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+            if os.path.exists(ldv_p) and pdf_file_valido(ldv_p):
+                o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
+            else:
+                if scarica_ldv_spedisci_api(cid, ldv_p, tracking_diretto=trk_creato):
+                    o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
+                else:
+                    o["_ldv_stampata"] = False
+                    print(f"[SHOPIFY API] {cid}: LDV non scaricata, stampa DDT bloccata.")
+
+            shopify_elaborati.append(o)
+        except Exception as e_shop:
+            print(f"[SHOPIFY API] Errore elaborazione ordine #{cid}: {e_shop}")
+
+    # --- 3. LATO TIKTOK ITALIA SU ANGEL (SOLO SE RICHIESTO BROWSER) ---
+    serve_tiktok_browser = (target_singolo is None and not forza_tt_api) or (
+        isinstance(target_singolo, str) and target_singolo != "__GIA_ELABORATO__"
+    )
+
+    if serve_tiktok_browser:
         assicura_chrome_debug()
         with sync_playwright() as p:
             browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
@@ -1490,183 +1611,115 @@ def elabora_spedizioni(orders_shopify, target_singolo=None, is_ristampa=False, t
             })
 
             try:
-                if serve_shopify_browser:
-                    try:
-                        page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                        page.wait_for_timeout(3000)
-
-                        if assicura_login_spedisci(page):
-                            if "/shopify" not in page.url:
-                                page.goto(f"{BASE_SPEDISCI}/shopify", wait_until="networkidle")
-                                page.wait_for_timeout(3000)
-
-                            if not is_ristampa and not importa_ordini_spedisci(page, "shopify"):
-                                raise RuntimeError("Importazione Shopify su Angel non riuscita")
-
-                            imposta_vista_tabella_spedisci(page)
-                            righe_shop = page.locator("table tbody tr")
-                            spuntati = 0
-                            cids_da_spedire = set()
-
-                            for idx in range(righe_shop.count()):
-                                riga = righe_shop.nth(idx)
-                                r_txt = riga.inner_text()
-                                m_id = re.search(r"#(\d+)", r_txt)
-                                if not m_id:
-                                    continue
-                                cid = m_id.group(1)
-
-                                if isinstance(target_singolo, dict):
-                                    target_cid = target_singolo.get("name", "").replace("#", "").strip()
-                                    if cid != target_cid:
-                                        continue
-
-                                if "nessuna spedizione" in r_txt.lower() and not is_ristampa:
-                                    chk = riga.locator('input[type="checkbox"]').first
-                                    if chk.count() > 0 and chk.is_enabled():
-                                        chk.check()
-                                        spuntati += 1
-                                        cids_da_spedire.add(cid)
-                                elif isinstance(target_singolo, dict):
-                                    print(f"[SHOPIFY] Ristampa ({tipo_stampa}) richiesta per #{cid}.")
-                                    cids_da_spedire.add(cid)
-
-                            if isinstance(target_singolo, dict) and not cids_da_spedire:
-                                cids_da_spedire.add(target_singolo.get("name", "").replace("#", "").strip())
-
-                            print(f"[SHOPIFY] Ordini selezionati per elaborazione/ristampa: {list(cids_da_spedire)}")
-
-                            if spuntati > 0:
-                                clicca_spedisci_selezionati(page, spuntati)
-
-                            for o in orders_shopify:
-                                cid = o.get("name", "").replace("#", "").strip()
-                                if cid in cids_da_spedire:
-                                    shopify_elaborati.append(o)
-
-                            if shopify_elaborati and tipo_stampa in ("tutto", "ldv"):
-                                page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="networkidle")
-                                page.wait_for_timeout(3000)
-                                for o in shopify_elaborati:
-                                    cid = o.get("name", "").replace("#", "").strip()
-                                    c = o.get("shipping_address") or o.get("billing_address") or {}
-                                    cognome = c.get("last_name", "")
-                                    ldv_p = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                                    if os.path.exists(ldv_p) and pdf_contiene_ordine(ldv_p, cid):
-                                        o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
-                                    else:
-                                        ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
-                                        if os.path.exists(ldv_tmp):
-                                            os.remove(ldv_tmp)
-                                        scaricata = scarica_ldv_da_shippings(page, context, cid, cognome, percorso_destinazione=ldv_tmp)
-                                        if scaricata and pdf_contiene_ordine(ldv_tmp, cid):
-                                            os.replace(ldv_tmp, ldv_p)
-                                            o["_ldv_stampata"] = stampa_pdf(ldv_p, is_ldv=True)
-                                        else:
-                                            if os.path.exists(ldv_tmp):
-                                                os.remove(ldv_tmp)
-                                            o["_ldv_stampata"] = False
-                                            print(f"[SHOPIFY] {cid}: LDV non verificata, bolla non avviata.")
-                    except Exception as e_shop:
-                        print(f"[SHOPIFY] Errore elaborazione ramo Shopify (proseguo con TikTok): {e_shop}")
-                # --- LATO TIKTOK ITALIA SU ANGEL ---
-                if serve_tiktok_browser:
-                    if tipo_stampa == "bolla" and isinstance(target_singolo, str):
-                        print(f"[TIKTOK] Verifica stato Seller prima della ristampa bolla {target_singolo}.")
-                        ordini_seller, lettura_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
-                        ordine_seller = next((x for x in ordini_seller if str(x.get("id")) == str(target_singolo)), None)
-                        stato_corrente = str((ordine_seller or {}).get("stato_tiktok", "")).lower()
-                        if not lettura_ok or not ordine_seller or stato_corrente in ("in transito", "annullato", "non verificato"):
-                            print(f"[TIKTOK] RISTAMPA BOLLA BLOCCATA per {target_singolo}: stato attuale '{stato_corrente or 'non verificato'}'.")
-                            esito_bolla = False
-                        else:
-                            esito_bolla = stampa_ddt_tiktok_seller(page, context, target_singolo)
-                        tiktok_elaborati.append({"id": target_singolo, "cliente": "", "bolla_stampata": esito_bolla})
+                if tipo_stampa == "bolla" and isinstance(target_singolo, str):
+                    print(f"[TIKTOK] Verifica stato Seller prima della ristampa bolla {target_singolo}.")
+                    ordini_seller, lettura_ok = leggi_ordini_tiktok_seller(page, con_esito=True)
+                    ordine_seller = next((x for x in ordini_seller if str(x.get("id")) == str(target_singolo)), None)
+                    stato_corrente = str((ordine_seller or {}).get("stato_tiktok", "")).lower()
+                    if not lettura_ok or not ordine_seller or stato_corrente in ("in transito", "annullato", "non verificato"):
+                        print(f"[TIKTOK] RISTAMPA BOLLA BLOCCATA per {target_singolo}: stato attuale '{stato_corrente or 'non verificato'}'.")
+                        esito_bolla = False
                     else:
+                        esito_bolla = stampa_ddt_tiktok_seller(page, context, target_singolo)
+                    tiktok_elaborati.append({"id": target_singolo, "cliente": "", "bolla_stampata": esito_bolla})
+                else:
+                    page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
+                    page.wait_for_timeout(2500)
+                    if not assicura_login_spedisci(page):
+                        raise RuntimeError("Login Spedisci.online non riuscito: flusso TikTok interrotto")
+                    if "/tiktok" not in page.url:
                         page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                        page.wait_for_timeout(2500)
-                        if not assicura_login_spedisci(page):
-                            raise RuntimeError("Login Spedisci.online non riuscito: flusso TikTok interrotto")
-                        if "/tiktok" not in page.url:
-                            page.goto(f"{BASE_SPEDISCI}/tiktok", wait_until="networkidle")
-                            page.wait_for_timeout(2000)
+                        page.wait_for_timeout(2000)
 
-                        if not is_ristampa:
-                            if not importa_ordini_spedisci(page, "tiktok"):
-                                raise RuntimeError("Importazione TikTok su Angel non riuscita")
+                    if not is_ristampa:
+                        if not importa_ordini_spedisci(page, "tiktok"):
+                            raise RuntimeError("Importazione TikTok su Angel non riuscita")
 
-                        imposta_vista_tabella_spedisci(page)
-                        righe_tt = page.locator("table tbody tr")
-                        selezionati = []
-                        visti = set()
-                        paesi_non_italiani = ("germany", "deutschland", "germania", "france", "francia", "españa", "spain", "spagna", "belgium", "belgio", "netherlands", "paesi bassi", "austria", "portugal", "portogallo", "poland", "polonia", "switzerland", "svizzera", "romania", "greece", "grecia", "ireland", "irlanda", "united kingdom", "regno unito", "croatia", "croazia")
-                        for idx in range(righe_tt.count()):
-                            riga = righe_tt.nth(idx)
-                            info = estrai_dati_riga_tiktok(riga)
-                            if not info or info["id"] in visti:
-                                continue
-                            visti.add(info["id"])
-                            if isinstance(target_singolo, str) and info["id"] != target_singolo:
-                                continue
-                            testo_riga = riga.inner_text().lower()
-                            if any(paese in testo_riga for paese in paesi_non_italiani):
-                                print(f"[TIKTOK] Ordine {info['id']} escluso da Angel: destinazione estera.")
-                                continue
-                            if is_ristampa:
-                                selezionati.append(info)
-                                continue
-                            if not info.get("da_spedire"):
-                                continue
-                            chk = riga.locator('input[type="checkbox"]').first
-                            if chk.count() == 0 or not chk.is_enabled():
-                                print(f"[TIKTOK] Checkbox non disponibile per {info['id']}: ordine ignorato.")
-                                continue
-                            chk.check(force=True)
-                            info["_checkbox_selezionata"] = True
+                    imposta_vista_tabella_spedisci(page)
+                    righe_tt = page.locator("table tbody tr")
+                    selezionati = []
+                    visti = set()
+                    paesi_non_italiani = (
+                        "germany", "deutschland", "germania", "france", "francia",
+                        "españa", "spain", "spagna", "belgium", "belgio", "netherlands",
+                        "paesi bassi", "austria", "portugal", "portogallo", "poland",
+                        "polonia", "switzerland", "svizzera", "romania", "greece",
+                        "grecia", "ireland", "irlanda", "united kingdom", "regno unito",
+                        "croatia", "croazia"
+                    )
+                    for idx in range(righe_tt.count()):
+                        riga = righe_tt.nth(idx)
+                        info = estrai_dati_riga_tiktok(riga)
+                        if not info or info["id"] in visti:
+                            continue
+                        visti.add(info["id"])
+                        if isinstance(target_singolo, str) and info["id"] != target_singolo:
+                            continue
+                        testo_riga = riga.inner_text().lower()
+                        if any(paese in testo_riga for paese in paesi_non_italiani):
+                            print(f"[TIKTOK] Ordine {info['id']} escluso da Angel: destinazione estera.")
+                            continue
+                        if is_ristampa:
                             selezionati.append(info)
+                            continue
+                        if not info.get("da_spedire"):
+                            continue
+                        chk = riga.locator('input[type="checkbox"]').first
+                        if chk.count() == 0 or not chk.is_enabled():
+                            print(f"[TIKTOK] Checkbox non disponibile per {info['id']}: ordine ignorato.")
+                            continue
+                        chk.check(force=True)
+                        info["_checkbox_selezionata"] = True
+                        selezionati.append(info)
 
-                        print(f"[TIKTOK] Ordini importati da Angel e selezionati: {[x['id'] for x in selezionati]}")
-                        if selezionati and not is_ristampa:
-                            clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
+                    print(f"[TIKTOK] Ordini importati da Angel e selezionati: {[x['id'] for x in selezionati]}")
+                    if selezionati and not is_ristampa:
+                        clicca_spedisci_selezionati(page, sum(1 for x in selezionati if x.get("_checkbox_selezionata")))
 
-                        if selezionati and tipo_stampa in ("tutto", "ldv"):
-                            page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="domcontentloaded", timeout=30000)
-                            page.wait_for_timeout(2500)
-                            for info in selezionati:
-                                cid = info["id"]
-                                ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
-                                ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
+                    if selezionati and tipo_stampa in ("tutto", "ldv"):
+                        page.goto(f"{BASE_SPEDISCI}/shippings", wait_until="domcontentloaded", timeout=30000)
+                        page.wait_for_timeout(2500)
+                        for info in selezionati:
+                            cid = info["id"]
+                            ldv_path = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.pdf")
+                            ldv_tmp = os.path.join(ARCHIVE_DIR, f"ldv_{cid}.tmp.pdf")
+                            if os.path.exists(ldv_tmp):
+                                os.remove(ldv_tmp)
+                            scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
+                            if scaricata and pdf_file_valido(ldv_tmp):
+                                os.replace(ldv_tmp, ldv_path)
+                                info["ldv_scaricata"] = True
+                                info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
+                            else:
                                 if os.path.exists(ldv_tmp):
                                     os.remove(ldv_tmp)
-                                scaricata = scarica_ldv_da_shippings(page, context, cid, percorso_destinazione=ldv_tmp)
-                                if scaricata and pdf_file_valido(ldv_tmp):
-                                    os.replace(ldv_tmp, ldv_path)
-                                    info["ldv_scaricata"] = True
-                                    info["ldv_stampata"] = stampa_pdf(ldv_path, is_ldv=True)
-                                else:
-                                    if os.path.exists(ldv_tmp):
-                                        os.remove(ldv_tmp)
-                                    info["ldv_scaricata"] = False
-                                    info["ldv_stampata"] = False
-                                    info["stato_evasione"] = "Spedizione non trovata o LDV non verificata su Angel"
-                                    print(f"[TIKTOK] {cid}: LDV non disponibile/verificata. Bolla TikTok NON avviata.")
+                                info["ldv_scaricata"] = False
+                                info["ldv_stampata"] = False
+                                info["stato_evasione"] = "Spedizione non trovata o LDV non verificata su Angel"
+                                print(f"[TIKTOK] {cid}: LDV non disponibile/verificata. Bolla TikTok NON avviata.")
 
-                        if selezionati and tipo_stampa in ("tutto", "bolla"):
-                            for info in selezionati:
-                                if tipo_stampa == "tutto" and not info.get("ldv_stampata"):
-                                    info["bolla_stampata"] = False
-                                    tiktok_elaborati.append(info)
-                                    continue
-                                info["bolla_stampata"] = stampa_ddt_tiktok_seller(page, context, info["id"])
+                    if selezionati and tipo_stampa in ("tutto", "bolla"):
+                        for info in selezionati:
+                            if tipo_stampa == "tutto" and not info.get("ldv_stampata"):
+                                info["bolla_stampata"] = False
                                 tiktok_elaborati.append(info)
-                        else:
-                            tiktok_elaborati.extend(selezionati)
+                                continue
+                            info["bolla_stampata"] = stampa_ddt_tiktok_seller(page, context, info["id"])
+                            tiktok_elaborati.append(info)
+                    else:
+                        tiktok_elaborati.extend(selezionati)
             finally:
                 try:
                     page.close()
                 except Exception:
                     pass
 
+
+
+
+
+
+    
     for o in shopify_elaborati:
         cid = o.get("name", "").replace("#", "").strip()
         if tipo_stampa == "bolla" or (tipo_stampa == "tutto" and o.get("_ldv_stampata")):
