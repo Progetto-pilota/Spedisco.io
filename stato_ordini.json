@@ -36,6 +36,17 @@
       "corriere": ""
     },
     {
+      "id": "577023417558014320",
+      "data": "01/01/2027 13:28",
+      "cliente": "Cliente TikTok",
+      "articoli": "1 articolo",
+      "stato_tiktok": "Annullato",
+      "paese_destinazione": "Francia",
+      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq",
+      "tracking": "",
+      "corriere": ""
+    },
+    {
       "id": "577023235247152075",
       "data": "01/01/2027 00:38",
       "cliente": "C***rina B***rdi",
@@ -781,17 +792,6 @@
       "paese_destinazione": "Spagna",
       "shop_cipher": "GCP_f1nrLwAAAACS6QmtUdmtRDutxzxzDxx1",
       "tracking": "089194046783249",
-      "corriere": "BRT Bartolini"
-    },
-    {
-      "id": "576987656137317136",
-      "data": "15/11/2026 16:26",
-      "cliente": "Hb Optique Lauren Benainous",
-      "articoli": "1 articolo",
-      "stato_tiktok": "Consegnati",
-      "paese_destinazione": "Francia",
-      "shop_cipher": "GCP_cNtwDwAAAABkWCcOyBKey5zVNO19O1dq",
-      "tracking": "089283046783239",
       "corriere": "BRT Bartolini"
     },
     {
