@@ -13,6 +13,21 @@
       "bandiera": "🇮🇹"
     },
     {
+      "id": "1046",
+      "canale": "Shopify",
+      "cliente": "Martina Daquanno",
+      "data": "2027-01-02",
+      "totale": "29.00 EUR",
+      "paese_destinazione": "IT",
+      "ldv_creata": false,
+      "evaso": false,
+      "rimborsato": false,
+      "stato_pagamento": "paid",
+      "tracking": "",
+      "corriere": "",
+      "bandiera": "🇮🇹"
+    },
+    {
       "id": "1045",
       "canale": "Shopify",
       "cliente": "Chiara Ribechini",
