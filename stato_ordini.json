@@ -43,6 +43,18 @@
       "bandiera": "🇮🇹"
     },
     {
+      "id": "577024294159751790",
+      "data": "02/01/2027 20:36",
+      "cliente": "A***lisa I***no",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE",
+      "tracking": "089067048927347",
+      "corriere": "BRT Bartolini",
+      "bandiera": "🇮🇹"
+    },
+    {
       "id": "577024229720693274",
       "data": "02/01/2027 18:47",
       "cliente": "C***ra V***re",
@@ -495,18 +507,6 @@
       "paese_destinazione": "Italia",
       "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE",
       "tracking": "CK664493945",
-      "corriere": "GLS",
-      "bandiera": "🇮🇹"
-    },
-    {
-      "id": "577021616645512059",
-      "data": "29/12/2026 15:55",
-      "cliente": "jakeline puccio",
-      "articoli": "3 articoli",
-      "stato_tiktok": "In transito",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE",
-      "tracking": "CK664495348",
       "corriere": "GLS",
       "bandiera": "🇮🇹"
     },
