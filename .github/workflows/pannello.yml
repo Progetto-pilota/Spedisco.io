@@ -44,5 +44,12 @@ jobs:
           PRINTER_LDV: ${{ secrets.PRINTER_LDV }}
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          COMANDO_INPUT: ${{ github.event.inputs.comando || 'nuovi' }}
+          EVENTO_GITHUB: ${{ github.event_name }}
         run: |
-          C:\Python312\python.exe pannello_runner.py "nuovi"
+          if ($env:EVENTO_GITHUB -eq "schedule") {
+            C:\Python312\python.exe pannello_runner.py "nuovi"
+          } else {
+            C:\Python312\python.exe pannello_runner.py "$env:COMANDO_INPUT"
+          }
