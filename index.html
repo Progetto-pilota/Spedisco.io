@@ -462,19 +462,7 @@ function cercaPaccoTracking() {
 
 
 
- <script>
-  // Esegue automaticamente ogni 10 minuti (600.000 ms)
-  setInterval(() => {
-    const lockScreen = document.getElementById('lock-screen');
-    // Controlla che la schermata di blocco non sia visibile prima di avviare
-    const isUnlocked = !lockScreen || lockScreen.style.display === 'none';
-    
-    if (isUnlocked && typeof avvia === 'function') {
-      avvia('nuovi');
-      console.log('Auto-evasione eseguita:', new Date().toLocaleTimeString());
-    }
-  }, 10 * 60 * 1000);
-</script>
+
 
 </body>
 
