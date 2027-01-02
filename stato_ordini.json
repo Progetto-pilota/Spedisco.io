@@ -1,18 +1,6 @@
 {
   "orders": [
     {
-      "id": "577024002679610283",
-      "data": "02/01/2027 11:45",
-      "cliente": "L***ia F***o",
-      "articoli": "1 articolo",
-      "stato_tiktok": "In attesa di spedizione",
-      "paese_destinazione": "Italia",
-      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE",
-      "tracking": "",
-      "corriere": "BRT Bartolini",
-      "bandiera": "🇮🇹"
-    },
-    {
       "id": "577023085200185520",
       "data": "31/12/2026 18:50",
       "cliente": "valevalinha81 Varratta",
@@ -37,6 +25,18 @@
       "stato_pagamento": "paid",
       "tracking": "",
       "corriere": "",
+      "bandiera": "🇮🇹"
+    },
+    {
+      "id": "577024002679610283",
+      "data": "02/01/2027 11:45",
+      "cliente": "L***ia F***o",
+      "articoli": "1 articolo",
+      "stato_tiktok": "In attesa di ritiro",
+      "paese_destinazione": "Italia",
+      "shop_cipher": "GCP_L2XZXgAAAABKQ-zHit50bueUvsCmttcE",
+      "tracking": "089122048925300",
+      "corriere": "BRT Bartolini",
       "bandiera": "🇮🇹"
     },
     {
